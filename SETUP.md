@@ -4,15 +4,15 @@ The app is static files hosted on GitHub Pages. Accounts and encrypted sync use 
 
 ## 1. Turn on GitHub Pages
 
-1. Repository **Settings → General → Danger zone → Change visibility → Public**. (Pages on a private repository needs a paid GitHub plan. The code holds no secrets.)
+1. Repository **Settings → General**: change **Repository name** to `anchorline` if it isn't already. Then **Danger zone → Change visibility → Public**. (Pages on a private repository needs a paid GitHub plan. The code holds no secrets.)
 2. **Settings → Pages**: Source **Deploy from a branch**, branch **main**, folder **/ (root)**, **Save**.
-3. After a minute the app is at https://katelilygoelman.github.io/prospect-crm/
+3. After a minute the app is at https://katelilygoelman.github.io/anchorline/
 
 ## 2. Create the backend (Supabase)
 
 1. Sign up at https://supabase.com and create a new project (free plan, any region). Save the database password it shows somewhere safe; the app doesn't need it.
 2. **SQL Editor → New query**, paste all of `supabase-setup.sql`, press **Run**. That creates two tables and the rules that keep each account to its own rows.
-3. **Authentication → URL Configuration**: set **Site URL** to `https://katelilygoelman.github.io/prospect-crm/` and add the same address under **Redirect URLs**.
+3. **Authentication → URL Configuration**: set **Site URL** to `https://katelilygoelman.github.io/anchorline/` and add the same address under **Redirect URLs**.
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key (newer projects call it the **publishable** key).
 5. Put both into `config.js` (or send them to Claude to do it) and commit.
 

@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="UTF-8"?>
-<!-- Replace every https://katelilygoelman.github.io/prospect-crm/outlook-addin with where you host the add-in (see README.md). -->
+<!-- Replace every https://katelilygoelman.github.io/anchorline/outlook-addin with where you host the add-in (see README.md). -->
 <OfficeApp xmlns="http://schemas.microsoft.com/office/appforoffice/1.1"
            xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
            xmlns:bt="http://schemas.microsoft.com/office/officeappbasictypes/1.0"
@@ -11,9 +11,9 @@
   <DefaultLocale>en-US</DefaultLocale>
   <DisplayName DefaultValue="Prospect Tracker"/>
   <Description DefaultValue="See your top prospects and clients, sort them into tiers, track when you last spoke, and set follow-up reminders."/>
-  <IconUrl DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/assets/icon-64.png"/>
-  <HighResolutionIconUrl DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/assets/icon-128.png"/>
-  <SupportUrl DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/"/>
+  <IconUrl DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/assets/icon-64.png"/>
+  <HighResolutionIconUrl DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/assets/icon-128.png"/>
+  <SupportUrl DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/"/>
   <AppDomains>
     <AppDomain>https://login.microsoftonline.com</AppDomain>
   </AppDomains>
@@ -28,7 +28,7 @@
   <FormSettings>
     <Form xsi:type="ItemRead">
       <DesktopSettings>
-        <SourceLocation DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/src/taskpane.html"/>
+        <SourceLocation DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/src/taskpane.html"/>
         <RequestedHeight>250</RequestedHeight>
       </DesktopSettings>
     </Form>
@@ -99,12 +99,12 @@
       </Hosts>
       <Resources>
         <bt:Images>
-          <bt:Image id="Icon16" DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/assets/icon-16.png"/>
-          <bt:Image id="Icon32" DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/assets/icon-32.png"/>
-          <bt:Image id="Icon80" DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/assets/icon-80.png"/>
+          <bt:Image id="Icon16" DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/assets/icon-16.png"/>
+          <bt:Image id="Icon32" DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/assets/icon-32.png"/>
+          <bt:Image id="Icon80" DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/assets/icon-80.png"/>
         </bt:Images>
         <bt:Urls>
-          <bt:Url id="TaskpaneUrl" DefaultValue="https://katelilygoelman.github.io/prospect-crm/outlook-addin/src/taskpane.html"/>
+          <bt:Url id="TaskpaneUrl" DefaultValue="https://katelilygoelman.github.io/anchorline/outlook-addin/src/taskpane.html"/>
         </bt:Urls>
         <bt:ShortStrings>
           <bt:String id="GroupLabel" DefaultValue="Prospects"/>

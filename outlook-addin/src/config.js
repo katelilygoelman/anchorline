@@ -8,7 +8,7 @@ window.PT_CONFIG = {
   authority: "https://login.microsoftonline.com/common",
 
   // The full CRM (table, map, call log). "Open Anchorline" in the panel opens this link.
-  crmUrl: "https://katelilygoelman.github.io/prospect-crm/",
+  crmUrl: "https://katelilygoelman.github.io/anchorline/",
 
   // How far back to scan mail, and how many messages to read at most per folder.
   lookbackDays: 365,

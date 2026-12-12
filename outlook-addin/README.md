@@ -12,7 +12,7 @@ Tiers and follow-ups are stored in your mailbox's add-in settings, so they follo
 
 ## Anchorline
 
-This add-in works alongside [Anchorline](https://katelilygoelman.github.io/prospect-crm/), the full CRM in this repository's root: prospect table, map, call log and Outlook buttons, with no IT install.
+This add-in works alongside [Anchorline](https://katelilygoelman.github.io/anchorline/), the full CRM in this repository's root: prospect table, map, call log and Outlook buttons, with no IT install.
 
 To move contacts from the add-in into Anchorline: click **Copy for Anchorline** in the panel, then in Anchorline open **Account & data**, paste, and press **Import**. **Open Anchorline** in the panel uses `crmUrl` in `src/config.js`.
 
@@ -33,7 +33,7 @@ Open `src/taskpane.html` through any local web server. With no client ID set it 
 
 The add-in is static files served over HTTPS. The simplest free option is GitHub Pages: push this folder to a repo, turn on Pages, and note the URL (for example `https://yourname.github.io/prospect-tracker`).
 
-In this repository `manifest.xml` already points at https://katelilygoelman.github.io/prospect-crm/outlook-addin, so once GitHub Pages is on there is nothing to change.
+In this repository `manifest.xml` already points at https://katelilygoelman.github.io/anchorline/outlook-addin, so once GitHub Pages is on there is nothing to change.
 
 ### 2. Register the app (so it can read your mail and calendar)
 
