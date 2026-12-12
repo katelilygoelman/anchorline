@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Prospect Tracker</title>
+  <script src="https://appsforoffice.microsoft.com/lib/1/hosted/office.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@azure/msal-browser@3.27.0/lib/msal-browser.min.js"></script>
+  <link rel="stylesheet" href="taskpane.css">
+</head>
+<body>
+  <header>
+    <h1>Prospects</h1>
+    <div class="head-actions">
+      <button id="copyCrm" title="Copy your contacts, tiers and follow-ups to paste into the CRM's Import box">Copy for CRM</button>
+      <a id="openCrm" class="btn-link" target="_blank" rel="noopener" title="Open the full CRM (table, map, call log)">Open CRM</a>
+      <button id="refresh" title="Rescan mailbox">Refresh</button>
+    </div>
+  </header>
+
+  <div id="banner" class="banner" hidden></div>
+
+  <nav class="tabs" id="tabs">
+    <button data-tier="all" class="active">All</button>
+    <button data-tier="platinum">Platinum</button>
+    <button data-tier="gold">Gold</button>
+    <button data-tier="silver">Silver</button>
+    <button data-tier="new">New</button>
+    <button data-tier="overdue">Overdue</button>
+  </nav>
+
+  <div class="toolbar">
+    <input id="search" type="search" placeholder="Search name or email">
+    <select id="sort">
+      <option value="score">Top contacts</option>
+      <option value="recent">Most recent</option>
+      <option value="oldest">Longest since contact</option>
+      <option value="tier">Tier</option>
+      <option value="followup">Next follow-up</option>
+    </select>
+  </div>
+
+  <div id="status" class="status">Loading…</div>
+  <ul id="list" class="list"></ul>
+
+  <template id="row-tpl">
+    <li class="row">
+      <div class="row-main">
+        <div class="who">
+          <span class="name"></span>
+          <span class="email"></span>
+        </div>
+        <select class="tier-select" aria-label="Tier">
+          <option value="">Untiered</option>
+          <option value="new">New</option>
+          <option value="silver">Silver</option>
+          <option value="gold">Gold</option>
+          <option value="platinum">Platinum</option>
+        </select>
+      </div>
+      <div class="meta">
+        <span class="last"></span>
+        <span class="counts"></span>
+      </div>
+      <div class="followup-line"></div>
+      <div class="actions">
+        <button class="btn-followup">Set follow-up</button>
+        <button class="btn-hide" title="Hide this contact">Hide</button>
+      </div>
+      <form class="followup-form" hidden>
+        <label>Remind me on <input type="datetime-local" class="fu-when" required></label>
+        <div class="quick">
+          <button type="button" data-days="3">3 days</button>
+          <button type="button" data-days="7">1 week</button>
+          <button type="button" data-days="14">2 weeks</button>
+          <button type="button" data-days="30">1 month</button>
+        </div>
+        <label>Note <input type="text" class="fu-note" placeholder="e.g. send pricing"></label>
+        <div class="form-actions">
+          <button type="submit" class="primary">Save reminder</button>
+          <button type="button" class="fu-clear">Clear follow-up</button>
+          <button type="button" class="fu-cancel">Cancel</button>
+        </div>
+      </form>
+    </li>
+  </template>
+
+  <script src="config.js"></script>
+  <script src="taskpane.js"></script>
+</body>
+</html>

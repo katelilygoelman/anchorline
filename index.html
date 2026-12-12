@@ -1,0 +1,1105 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Prospect CRM</title>
+<meta name="claude:search" content="A personal sales CRM for tracking prospects and clients. Keep a sortable table of contacts with tiers, pipeline stages and follow-ups, see them as pins on a map, and log phone calls that show up in the table. Buttons open an Outlook email or calendar reminder for each contact. Similar to a lightweight Salesforce or HubSpot contact list.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<style>
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0a1a1c);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#93a4b8);
+--line:light-dark(#d3e5e3,#1f3c3e);--soft:light-dark(#effaf9,#112a2c);--sky:#14b8a6;--band:light-dark(#0f766e,#0a2f2e);
+--bandink:#ffffff;--acc:#2ee6e6;--accink:#06302f;--bad:light-dark(#c4261d,#ff7a6b);
+--water:light-dark(#d5f5f3,#0c2628);--land:light-dark(#ffffff,#163638);--border:light-dark(#9cc7c3,#2f5a5c);
+--t-platinum:#6b5fd6;--t-gold:#c9930f;--t-silver:#8a96a6;--t-new:#3b82f6;--t-:#b9c4d0}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+button,input,select,textarea{font:inherit;color:inherit}
+input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
+textarea{min-height:70px;resize:vertical}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;color:var(--ink);font-weight:500;white-space:nowrap}
+button:hover,.btn:hover{border-color:var(--sky)}
+.pri{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
+.pri:hover{border-color:var(--ink)}
+#gate{min-height:100vh;background:var(--band);display:grid;place-items:center;padding:32px 16px}
+#gate .gbox{background:var(--bg);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:clamp(20px,4vw,36px);width:min(860px,100%)}
+#gate .gbox.n{width:min(460px,100%)}
+#gate h1{font-size:34px;margin-bottom:4px}#gate h2{font-size:24px;margin-bottom:6px}
+#gate .lead{color:var(--mute);margin:0 0 20px}
+#gate .cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:16px}
+#gate .c{border:2px solid var(--line);border-radius:14px;padding:22px;display:flex;flex-direction:column}
+#gate .c.on{border-color:var(--sky)}#gate .c ul{padding-left:18px;margin:10px 0 18px;flex:1}#gate .c li{margin:4px 0}
+#gate .c button,#gate form button[type=submit]{width:100%}
+#gate .tag{align-self:start;font-size:12px;font-weight:600;background:var(--soft);border-radius:99px;padding:2px 10px;margin-bottom:10px}
+#gate .sm{font-size:13px;color:var(--mute);margin-top:12px;text-align:center}
+#gate .lock{display:flex;gap:10px;background:var(--soft);border-radius:10px;padding:12px;font-size:13px;margin:6px 0 16px}
+#gate .gmsg{color:var(--bad);font-size:14px;margin:8px 0 0;min-height:1em}
+#gate .check{display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:14px}#gate .check input{width:auto}
+#gCode{font:600 22px/1.4 ui-monospace,Menlo,monospace;letter-spacing:1px;background:var(--soft);border-radius:10px;padding:16px;text-align:center;word-break:break-all}
+.bar.split > *{flex:1}
+.out{background:#0f6cbd;border-color:#0f6cbd;color:#fff}
+.danger{color:var(--bad)}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}
+a{color:light-dark(#0f6cbd,#7cc4f0)}
+header{background:var(--band);color:var(--bandink)}
+.top{max-width:1400px;margin:0 auto;padding:18px 20px 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.top h1{font-size:clamp(28px,4vw,40px)}
+.who{font-size:14px;opacity:.85}
+.kpis{display:flex;flex-wrap:wrap;gap:6px 28px}
+.kpi b{display:block;font:600 26px/1 Outfit,sans-serif}
+.kpi span{font-size:13px}
+.kpi.hot b{color:#a5fbfb}
+nav{max-width:1400px;margin:0 auto;padding:12px 20px 0;display:flex;gap:4px;overflow-x:auto}
+nav a{padding:10px 18px;border-radius:10px 10px 0 0;color:var(--bandink);text-decoration:none;font-weight:600;flex:none}
+nav a.on{background:var(--bg);color:var(--ink)}
+main{max-width:1400px;margin:0 auto;padding:16px 20px 60px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
+.bar input[type=search]{flex:1 1 220px;width:auto}
+.bar select{width:auto}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{min-height:36px;padding:4px 12px;border-radius:99px;font-size:14px}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.note{background:var(--soft);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px;color:var(--mute)}
+.note.warn{color:var(--ink);border-left:4px solid var(--sky)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{font-weight:600;text-align:left;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th[aria-sort=ascending]::after{content:" ▲";font-size:10px}th[aria-sort=descending]::after{content:" ▼";font-size:10px}
+td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td .sub{display:block;color:var(--mute);font-size:13px}
+.nm{font-weight:600}
+.tier{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
+.tier i{width:10px;height:10px;border-radius:50%;background:var(--c,var(--t-))}
+.stage{font-size:13px;padding:2px 8px;border-radius:99px;background:var(--soft);white-space:nowrap}
+.late{color:var(--bad);font-weight:600}
+.num{text-align:right;font-variant-numeric:tabular-nums}
+.callchip{font-size:12px;border-radius:6px;padding:1px 6px;background:var(--soft);margin-right:4px}
+.empty{padding:40px 20px;text-align:center;color:var(--mute)}
+.empty h2{color:var(--ink);font-size:24px;margin-bottom:8px}
+.empty .bar{justify-content:center;margin-top:14px}
+#map{height:min(70vh,640px);border-radius:12px;border:1px solid var(--line)}
+.leaflet-container{background:var(--water);font:inherit}
+path.land{fill:var(--land);stroke:var(--border)}
+.leaflet-popup-content{margin:12px 14px;font-size:14px;min-width:200px}
+.leaflet-popup-content .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.leaflet-popup-content .btn{min-height:34px;padding:4px 10px;font-size:13px}
+.leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute)}
+.mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
+.side h3{font-size:16px;margin:4px 0 8px}
+.side ul{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto}
+.side li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
+.side li button{min-height:34px;font-size:13px;padding:4px 10px}
+@media(max-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
+.calls{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;align-items:start}
+@media(max-width:900px){.calls{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--soft);border-radius:12px;padding:16px}
+.card h2{font-size:20px;margin-bottom:10px}
+form .f{display:grid;gap:4px;margin-bottom:10px;font-size:13px;color:var(--mute)}
+form .f span{font-weight:500}
+.row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.row3{display:grid;grid-template-columns:minmax(0,2fr) minmax(0,1fr) minmax(0,1fr);gap:10px}
+.log{list-style:none;margin:0;padding:0}
+.log li{border-bottom:1px solid var(--line);padding:12px 0;display:grid;grid-template-columns:110px minmax(0,1fr) auto;gap:12px}
+.log time{color:var(--mute);font-size:13px}
+.log .o{font-weight:600}
+.log p{margin:4px 0 0;white-space:pre-wrap}
+.log .nx{font-size:13px;color:var(--mute)}
+.log li > div:last-child{display:flex;gap:6px;align-items:start}
+.log li button{min-height:34px;font-size:13px;padding:4px 10px}
+@media(max-width:600px){.log li{grid-template-columns:minmax(0,1fr)}}
+#drawer{position:fixed;inset:0 0 0 auto;width:min(520px,100vw);background:var(--bg);border-left:1px solid var(--line);box-shadow:-10px 0 40px rgba(0,0,0,.15);transform:translateX(105%);transition:transform .2s;z-index:1000;display:flex;flex-direction:column}
+#drawer.open{transform:none}
+#drawer .hd{padding:16px 18px;border-bottom:1px solid var(--line);display:flex;justify-content:space-between;align-items:center;gap:8px}
+#drawer .hd h2{font-size:22px}
+#drawer .bd{padding:16px 18px;overflow:auto;flex:1}
+#drawer .acts{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:16px}
+#drawer section{margin-top:20px}
+#drawer section h3{font-size:16px;margin-bottom:8px}
+#scrim{position:fixed;inset:0;background:rgba(0,0,0,.25);z-index:999}
+.toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;z-index:2000;font-size:14px;max-width:90vw}
+.set{max-width:760px}
+.set section{margin-bottom:28px}
+.set h2{font-size:22px;margin-bottom:8px}
+.set p{margin:6px 0 10px}
+.radio{display:flex;flex-direction:column;gap:6px}
+.radio label{display:flex;gap:10px;align-items:center;padding:8px 10px;border:1px solid var(--line);border-radius:8px;cursor:pointer}
+.radio input{width:auto}
+.sample{font-size:12px;color:var(--mute);margin-top:8px}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){#drawer{transition:none}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.row3{grid-template-columns:minmax(0,1fr)}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+<div id="gate" hidden>
+  <div class="gbox" data-screen="welcome">
+    <h1>Prospect CRM</h1>
+    <p class="lead">Your prospects, calls and follow-ups. Choose how to keep your data.</p>
+    <div class="cards">
+      <div class="c on"><span class="tag">Use on any device</span><h2>Create an account</h2>
+        <div>Work laptop, home computer and phone.</div>
+        <ul><li>Encrypted on your device with your password before upload</li><li>The server only stores scrambled data. Nobody else can read it</li><li>Sign in anywhere with email and password</li></ul>
+        <p id="gCloudOff" class="sm" style="text-align:left;margin:0 0 10px">Accounts aren't switched on for this copy yet.</p>
+        <button class="pri" data-go="signup" data-needs-cloud>Create account</button>
+        <div class="sm">Already have one? <a href="#" data-go="signin">Sign in</a></div>
+        <p id="gMigrate" class="sm" hidden>Everything on this computer moves into your new account.</p>
+      </div>
+      <div class="c"><span class="tag">No sign-up</span><h2>Use on this computer only</h2>
+        <div>Nothing leaves this browser.</div>
+        <ul><li>No account, no email, nothing collected</li><li>Data stays in this browser on this computer</li><li>Back up or move it with an export file</li></ul>
+        <button id="gLocal">Start without an account</button>
+        <div class="sm">You can turn this into an account later</div>
+      </div>
+    </div>
+  </div>
+  <form class="gbox n" data-screen="signup" id="fSignup" hidden>
+    <h2>Create your account</h2><p class="lead">This takes about a minute.</p>
+    <label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="f"><span>Password (at least 10 characters)</span><input name="pw" type="password" autocomplete="new-password" required minlength="10"></label>
+    <label class="f"><span>Password again</span><input name="pw2" type="password" autocomplete="new-password" required></label>
+    <div class="lock"><span aria-hidden="true">🔒</span><div><b>Your password is the key to your data.</b> Your CRM is encrypted with it before anything leaves this computer, so it can't be read or reset by anyone else. You'll get a recovery code in case you forget it.</div></div>
+    <label class="check"><input type="checkbox" name="remember" checked> Keep me signed in on this computer</label>
+    <button class="pri" type="submit">Create account</button><p class="gmsg" role="alert"></p>
+    <div class="sm"><a href="#" data-go="welcome">Back</a></div>
+  </form>
+  <form class="gbox n" data-screen="signin" id="fSignin" hidden>
+    <h2>Sign in</h2><p class="lead">Welcome back.</p>
+    <label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+    <label class="f"><span>Password</span><input name="pw" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" name="remember" checked> Keep me signed in on this computer</label>
+    <button class="pri" type="submit">Sign in</button><p class="gmsg" role="alert"></p>
+    <div class="sm"><a href="#" data-go="forgot">Forgot password?</a> · <a href="#" data-go="welcome">Back</a></div>
+  </form>
+  <form class="gbox n" data-screen="unlock" id="fUnlock" hidden>
+    <h2>Unlock your CRM</h2><p class="lead">Signed in as <b id="gUnlockWho"></b>. Enter your password to decrypt your data.</p>
+    <label class="f"><span>Password</span><input name="pw" type="password" autocomplete="current-password" required></label>
+    <label class="check"><input type="checkbox" name="remember" checked> Keep me signed in on this computer</label>
+    <button class="pri" type="submit">Unlock</button><p class="gmsg" role="alert"></p>
+    <div class="sm"><a href="#" id="gSwitch">Use a different account</a></div>
+  </form>
+  <div class="gbox n" data-screen="checkmail" hidden>
+    <h2>Check your email</h2><p class="lead">We sent you a link to confirm your address. Open it, then sign in here with your password.</p>
+    <button class="pri" data-go="signin">Sign in</button><p class="gmsg"></p>
+  </div>
+  <form class="gbox n" data-screen="forgot" id="fForgot" hidden>
+    <h2>Forgot your password?</h2><p class="lead">We'll email you a link. After that you'll need your recovery code to get back into your data.</p>
+    <label class="f"><span>Email</span><input name="email" type="email" autocomplete="email" required></label>
+    <button class="pri" type="submit">Send link</button><p class="gmsg" role="status"></p>
+    <div class="sm"><a href="#" data-go="signin">Back</a></div>
+  </form>
+  <form class="gbox n" data-screen="reset" id="fReset" hidden>
+    <h2>Set a new password</h2><p class="lead">Enter the recovery code you saved when you made your account.</p>
+    <label class="f"><span>Recovery code</span><input name="code" autocomplete="off" required placeholder="XXXX-XXXX-XXXX-XXXX-XXXX"></label>
+    <label class="f"><span>New password (at least 10 characters)</span><input name="pw" type="password" autocomplete="new-password" required minlength="10"></label>
+    <button class="pri" type="submit">Save new password</button><p class="gmsg" role="alert"></p>
+  </form>
+  <div class="gbox n" data-screen="code" hidden>
+    <h2>Save your recovery code</h2><p class="lead">If you forget your password, this code is the only way back into your data.</p>
+    <div id="gCode"></div>
+    <div class="bar split" style="margin:14px 0"><button id="gCodeCopy">Copy</button><button id="gCodeDl">Download as file</button></div>
+    <div class="lock"><span aria-hidden="true">⚠️</span><div>Keep it in a password manager or print it. Without your password or this code, nobody can recover your data.</div></div>
+    <button class="pri" id="gCodeDone" style="width:100%">I've saved it, continue</button><p class="gmsg"></p>
+  </div>
+</div>
+<div id="app" hidden>
+<header>
+  <div class="top">
+    <div>
+      <h1>Prospect CRM</h1>
+      <div class="who" id="who"></div>
+    </div>
+    <div class="kpis" id="kpis"></div>
+  </div>
+  <nav id="tabs">
+    <a href="#table" data-v="table">Prospects</a>
+    <a href="#map" data-v="map">Map</a>
+    <a href="#calls" data-v="calls">Call log</a>
+    <a href="#account" data-v="account">Account &amp; data</a>
+  </nav>
+</header>
+<main>
+  <div id="banner" class="note warn" hidden></div>
+
+  <section id="v-table" hidden>
+    <div class="bar">
+      <input type="search" id="q" placeholder="Search name, company, email, city, call notes">
+      <select id="fStage" aria-label="Stage"></select>
+      <button class="pri" id="addBtn">Add prospect</button>
+    </div>
+    <div class="bar chips" id="tierChips"></div>
+    <div class="scroll"><table class="stack" id="tbl"><thead><tr>
+      <th data-k="name">Name</th><th data-k="tier">Tier</th><th data-k="stage">Stage</th><th data-k="phone">Phone</th>
+      <th data-k="place">Location</th><th data-k="lastCall">Last call</th><th data-k="calls" class="num">Calls</th>
+      <th data-k="last">Last contact</th><th data-k="follow">Follow-up</th><th data-k="value" class="num">Value</th>
+    </tr></thead><tbody></tbody></table></div>
+    <div id="tblEmpty" class="empty" hidden></div>
+  </section>
+
+  <section id="v-map" hidden>
+    <div id="placeNote" class="note warn" hidden></div>
+    <div class="mapgrid">
+      <div>
+        <div id="map"></div>
+        <div class="legend" id="legend"></div>
+      </div>
+      <div class="side">
+        <h3 id="noLocH">Not on the map</h3>
+        <p class="sub" id="noLocP" style="font-size:13px;color:var(--mute);margin:0 0 6px">Add a ZIP or city and state (US), or place them by hand.</p>
+        <ul id="noLoc"></ul>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-calls" hidden>
+    <div class="calls">
+      <div class="card">
+        <h2>Log a call</h2>
+        <form id="callForm"></form>
+      </div>
+      <div>
+        <div class="bar">
+          <input type="search" id="cq" placeholder="Search calls">
+          <select id="cOutcome" aria-label="Outcome"></select>
+        </div>
+        <ul class="log" id="callList"></ul>
+        <div id="callEmpty" class="empty" hidden><h2>No calls logged yet</h2>Calls you log here show up in the Prospects table and on each contact.</div>
+      </div>
+    </div>
+  </section>
+
+  <section id="v-account" class="set" hidden>
+    <section>
+      <h2>Your data</h2>
+      <p id="acctText"></p>
+      <div class="bar"><button id="exportBtn">Export backup file</button><label class="btn" for="restoreFile">Restore from backup</label><input type="file" id="restoreFile" accept=".json,application/json" hidden></div>
+      <p class="sub" id="lastBackup" style="font-size:13px;color:var(--mute)"></p>
+      <div id="acctUpgrade" hidden><h2 style="font-size:18px;margin-top:16px">Want it on other devices?</h2><p>Create an account and everything here moves in, encrypted with your password.</p><button class="pri" id="upgradeBtn">Create an account from this data</button></div>
+      <form id="acctPw" hidden style="margin-top:16px"><h2 style="font-size:18px">Change password</h2>
+        <label class="f"><span>Current password</span><input name="cur" type="password" required autocomplete="current-password"></label>
+        <div class="row2"><label class="f"><span>New password</span><input name="pw" type="password" minlength="10" required autocomplete="new-password"></label><label class="f"><span>Again</span><input name="pw2" type="password" required autocomplete="new-password"></label></div>
+        <button type="submit">Change password</button> <span id="pwMsg" class="sub"></span></form>
+      <div class="bar" style="margin-top:16px"><button id="signOutBtn">Sign out</button></div>
+    </section>
+    <section>
+      <h2>How Outlook buttons open</h2>
+      <p>The Email and Follow-up buttons open a new message or calendar reminder in Outlook, filled in for that contact. Nothing is sent until you press Send or Save there.</p>
+      <div class="radio" id="olChoice">
+        <label><input type="radio" name="ol" value="work"> Outlook for work or school (outlook.office.com)</label>
+        <label><input type="radio" name="ol" value="personal"> Personal Outlook.com (outlook.live.com)</label>
+        <label><input type="radio" name="ol" value="mailto"> Desktop email app (mailto links; follow-ups still open in Outlook on the web)</label>
+      </div>
+    </section>
+    <section>
+      <h2>Import prospects</h2>
+      <p>Paste or pick a CSV file. Outlook's contact export works as is (File, Open &amp; Export, Import/Export, Export to a file, Comma Separated Values). Columns it understands include Name, First Name, Last Name, E-mail Address, Company, Job Title, Business Phone, Mobile Phone, Business City, Business State, Business Postal Code, Tier, Stage and Notes. You can also paste the text from the Outlook add-in's <b>Copy for CRM</b> button.</p>
+      <div class="bar"><input type="file" id="csvFile" accept=".csv,text/csv,.txt,.json" style="width:auto"></div>
+      <textarea id="csvText" placeholder="Or paste CSV here" rows="6"></textarea>
+      <div class="bar" style="margin-top:8px"><button class="pri" id="importBtn">Import</button><span id="importMsg" class="sub"></span></div>
+    </section>
+    <section>
+      <h2>Export</h2>
+      <p>Copies every prospect, with call counts and last call, as CSV you can paste into Excel.</p>
+      <div class="bar"><button id="copyCsv">Copy prospects as CSV</button><button id="copyCalls">Copy call log as CSV</button></div>
+    </section>
+    <section>
+      <h2>Sample data</h2>
+      <p>Load a few made-up prospects and calls to try things out, and remove them again in one click. Your own entries are never touched.</p>
+      <div class="bar"><button id="loadSample">Load sample prospects</button><button id="clearSample" class="danger">Remove sample prospects</button></div>
+    </section>
+  </section>
+</main>
+
+</div>
+<div id="scrim" hidden></div>
+<aside id="drawer" aria-hidden="true" aria-label="Prospect details">
+  <div class="hd"><h2 id="dTitle">Prospect</h2><button id="dClose" aria-label="Close">Close</button></div>
+  <div class="bd" id="dBody"></div>
+</aside>
+
+<script src="config.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script>
+{
+const DAY = 864e5;
+const TIERS = ["platinum", "gold", "silver", "new", ""];
+const TL = { platinum: "Platinum", gold: "Gold", silver: "Silver", new: "New", "": "Untiered" };
+const STALE = { platinum: 14, gold: 30, silver: 60, new: 90 };
+const STAGES = ["Lead", "Contacted", "Qualified", "Proposal", "Negotiation", "Won", "Lost"];
+const OUTCOMES = ["Connected", "Left voicemail", "No answer", "Meeting booked", "Call back later", "Not interested", "Wrong number"];
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+const nowISO = () => new Date().toISOString();
+
+const S = { p: {}, c: {}, settings: { outlook: "work" }, view: "table", q: "", tier: "all", stage: "", sort: "last", dir: -1, cq: "", co: "", open: null, placing: null, loaded: false };
+
+/* ---------- storage: encrypted account (Supabase) or this browser only ---------- */
+const CFG = window.CRM_CONFIG || {};
+const HAS_CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && !/YOUR/.test(CFG.supabaseUrl + CFG.supabaseAnonKey) && window.supabase);
+let sb = null, DEK = null, cloudUser = null, mode = null, pendingMigrate = false;
+const local = {
+  read(k) { try { return JSON.parse(localStorage.getItem("crm:" + k) || "{}"); } catch (e) { return {}; } },
+  write(k, v) { try { localStorage.setItem("crm:" + k, JSON.stringify(v)); } catch (e) { toast("This browser is out of storage space. Export a backup."); } }
+};
+const KIND = { p: "p", c: "c" };
+const store = {
+  async put(kind, obj) {
+    S[kind][obj.id] = obj; renderAll();
+    if (mode === "cloud") await cloudPut(kind, obj.id, obj);
+    else local.write(kind, S[kind]);
+  },
+  async del(kind, id) {
+    delete S[kind][id]; renderAll();
+    if (mode === "cloud") { const { error } = await sb.from("vault").delete().match({ kind, id }); if (error) toast("Couldn't delete: " + error.message); }
+    else local.write(kind, S[kind]);
+  },
+  async saveSettings() {
+    if (mode === "cloud") await cloudPut("s", "settings", S.settings);
+    else local.write("settings", S.settings);
+  }
+};
+
+/* crypto: the server only ever sees ciphertext and a derived login secret */
+const te = new TextEncoder(), td = new TextDecoder();
+const b64 = (u8) => { let s = ""; for (const b of new Uint8Array(u8)) s += String.fromCharCode(b); return btoa(s); };
+const unb64 = (s) => Uint8Array.from(atob(s), (c) => c.charCodeAt(0));
+const rand = (n) => crypto.getRandomValues(new Uint8Array(n));
+async function pbkdf2Bits(secret, salt, iters) {
+  const base = await crypto.subtle.importKey("raw", te.encode(secret), "PBKDF2", false, ["deriveBits"]);
+  return new Uint8Array(await crypto.subtle.deriveBits({ name: "PBKDF2", salt, iterations: iters, hash: "SHA-256" }, base, 256));
+}
+async function loginSecret(email, pw) { // sent to Supabase instead of the real password
+  const bits = await pbkdf2Bits(pw, te.encode("prospect-crm-login:" + email.trim().toLowerCase()), 200000);
+  return [...bits].map((b) => b.toString(16).padStart(2, "0")).join("");
+}
+async function kekFrom(secret, salt) {
+  const bits = await pbkdf2Bits(secret, salt, 600000);
+  return crypto.subtle.importKey("raw", bits, "AES-GCM", false, ["encrypt", "decrypt"]);
+}
+async function wrap(rawDek, secret) {
+  const salt = rand(16), iv = rand(12), kek = await kekFrom(secret, salt);
+  return { salt: b64(salt), iv: b64(iv), wrapped: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, kek, rawDek)) };
+}
+async function unwrap(w, secret) {
+  const kek = await kekFrom(secret, unb64(w.salt));
+  return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(w.iv) }, kek, unb64(w.wrapped)));
+}
+const importDek = (raw) => crypto.subtle.importKey("raw", raw, "AES-GCM", false, ["encrypt", "decrypt"]);
+async function seal(obj) { const iv = rand(12); return { iv: b64(iv), data: b64(await crypto.subtle.encrypt({ name: "AES-GCM", iv }, DEK, te.encode(JSON.stringify(obj)))) }; }
+async function open_(row) { return JSON.parse(td.decode(await crypto.subtle.decrypt({ name: "AES-GCM", iv: unb64(row.iv) }, DEK, unb64(row.data)))); }
+function recoveryCode() {
+  const A = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789", r = rand(20);
+  return [...r].map((b) => A[b % 32]).join("").replace(/(.{4})(?!$)/g, "$1-");
+}
+const normCode = (c) => c.toUpperCase().replace(/[^A-Z0-9]/g, "").replace(/(.{4})(?!$)/g, "$1-");
+
+/* remember the unlocked key on this computer (non-extractable, in IndexedDB) */
+const idb = {
+  db() { return new Promise((res, rej) => { const r = indexedDB.open("prospect-crm", 1); r.onupgradeneeded = () => r.result.createObjectStore("k"); r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error); }); },
+  async get(k) { try { const d = await this.db(); return await new Promise((res) => { const q = d.transaction("k").objectStore("k").get(k); q.onsuccess = () => res(q.result); q.onerror = () => res(null); }); } catch (e) { return null; } },
+  async set(k, v) { try { const d = await this.db(); await new Promise((res) => { const t = d.transaction("k", "readwrite"); t.objectStore("k").put(v, k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} },
+  async del(k) { try { const d = await this.db(); await new Promise((res) => { const t = d.transaction("k", "readwrite"); t.objectStore("k").delete(k); t.oncomplete = res; t.onerror = res; }); } catch (e) {} }
+};
+
+async function cloudPut(kind, id, obj) {
+  try {
+    const s = await seal(obj);
+    const { error } = await sb.from("vault").upsert({ user_id: cloudUser.id, kind, id, iv: s.iv, data: s.data, updated_at: nowISO() });
+    if (error) throw error;
+  } catch (e) { toast("Couldn't save: " + (e.message || e)); }
+}
+async function cloudLoad() {
+  const p = {}, c = {}; let settings = null;
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await sb.from("vault").select("kind,id,iv,data").range(from, from + 999);
+    if (error) throw error;
+    for (const row of data) {
+      try { const v = await open_(row); if (row.kind === "p") p[row.id] = v; else if (row.kind === "c") c[row.id] = v; else if (row.id === "settings") settings = v; } catch (e) { /* unreadable row: skip */ }
+    }
+    if (data.length < 1000) break;
+  }
+  S.p = p; S.c = c; S.settings = Object.assign({ outlook: "work" }, settings || {});
+}
+
+/* after Supabase says who you are: get or create your encryption key, then load */
+async function afterLogin(pw, remember) {
+  const { data: { user } } = await sb.auth.getUser();
+  cloudUser = user;
+  const { data: ring, error } = await sb.from("keyring").select("*").maybeSingle();
+  if (error) throw error;
+  let fresh = null;
+  if (!ring) {
+    const raw = rand(32), code = recoveryCode();
+    const a = await wrap(raw, pw), r = await wrap(raw, code.replace(/-/g, ""));
+    const { error: e2 } = await sb.from("keyring").insert({ user_id: user.id, salt: a.salt, iv: a.iv, wrapped: a.wrapped, rsalt: r.salt, riv: r.iv, rwrapped: r.wrapped });
+    if (e2) throw e2;
+    DEK = await importDek(raw); fresh = code;
+  } else {
+    try { DEK = await importDek(await unwrap(ring, pw)); }
+    catch (e) { throw new Error("That password doesn't unlock this account's data."); }
+  }
+  if (remember) await idb.set("dek:" + user.id, DEK); else await idb.del("dek:" + user.id);
+  mode = "cloud"; localStorage.setItem("crm:mode", "cloud");
+  if (pendingMigrate) {
+    const lp = local.read("p"), lc = local.read("c"), ls = local.read("settings");
+    for (const v of Object.values(lp)) await cloudPut("p", v.id, v);
+    for (const v of Object.values(lc)) await cloudPut("c", v.id, v);
+    if (ls && ls.outlook) await cloudPut("s", "settings", ls);
+    pendingMigrate = false;
+  }
+  await cloudLoad();
+  if (fresh) return gate("code", { code: fresh });
+  enterApp();
+}
+function enterApp() {
+  $("gate").hidden = true; $("app").hidden = false;
+  S.loaded = true;
+  $("who").textContent = mode === "cloud" ? "Signed in as " + (cloudUser && cloudUser.email || "") + " · encrypted" : "This computer only · nothing is sent anywhere";
+  banner(""); renderAll();
+}
+function useLocal() {
+  mode = "local"; localStorage.setItem("crm:mode", "local");
+  S.p = local.read("p"); S.c = local.read("c");
+  S.settings = Object.assign({ outlook: "work" }, local.read("settings"));
+  enterApp();
+}
+
+/* ---------- sign-in screens ---------- */
+function gate(screen, opts = {}) {
+  $("app").hidden = true; $("gate").hidden = false;
+  for (const s of document.querySelectorAll("#gate [data-screen]")) s.hidden = s.dataset.screen !== screen;
+  for (const m of document.querySelectorAll("#gate .gmsg")) m.textContent = "";
+  if (screen === "code") $("gCode").textContent = opts.code;
+  if (screen === "welcome") {
+    $("gCloudOff").hidden = HAS_CLOUD; for (const b of document.querySelectorAll("[data-needs-cloud]")) b.disabled = !HAS_CLOUD;
+    $("gMigrate").hidden = !pendingMigrate;
+  }
+  if (opts.email) for (const i of document.querySelectorAll('#gate input[type=email]')) i.value = opts.email;
+  if (opts.msg) { const m = document.querySelector(`#gate [data-screen="${screen}"] .gmsg`); if (m) m.textContent = opts.msg; }
+  const f = document.querySelector(`#gate [data-screen="${screen}"] input:not([type=hidden])`); if (f && !f.value) f.focus();
+}
+async function busy(btn, fn) {
+  const t = btn.textContent; btn.disabled = true; btn.textContent = "Working…";
+  const msg = btn.closest("[data-screen]").querySelector(".gmsg");
+  try { msg.textContent = ""; await fn(); } catch (e) { msg.textContent = e.message || String(e); }
+  finally { btn.disabled = false; btn.textContent = t; }
+}
+function wireGate() {
+  const on = (id, fn) => { $(id).onsubmit = (e) => { e.preventDefault(); busy(e.submitter || $(id).querySelector("button[type=submit]"), () => fn($(id).elements)); }; };
+  document.addEventListener("click", (e) => { const g = e.target.closest("[data-go]"); if (g) { e.preventDefault(); gate(g.dataset.go); } });
+  $("gLocal").onclick = () => useLocal();
+  on("fSignup", async (f) => {
+    if (f.pw.value.length < 10) throw new Error("Use at least 10 characters.");
+    if (f.pw.value !== f.pw2.value) throw new Error("The passwords don't match.");
+    const email = f.email.value.trim();
+    const { data, error } = await sb.auth.signUp({ email, password: await loginSecret(email, f.pw.value), options: { emailRedirectTo: location.origin + location.pathname } });
+    if (error) throw error;
+    if (data.session) return afterLogin(f.pw.value, f.remember.checked);
+    gate("checkmail", { email });
+  });
+  on("fSignin", async (f) => {
+    const email = f.email.value.trim();
+    const { error } = await sb.auth.signInWithPassword({ email, password: await loginSecret(email, f.pw.value) });
+    if (error) throw new Error(/confirm/i.test(error.message) ? "Confirm your email first: open the link we sent you." : /invalid/i.test(error.message) ? "Wrong email or password." : error.message);
+    await afterLogin(f.pw.value, f.remember.checked);
+  });
+  on("fUnlock", async (f) => {
+    const email = cloudUser.email;
+    const { error } = await sb.auth.signInWithPassword({ email, password: await loginSecret(email, f.pw.value) });
+    if (error) throw new Error("Wrong password.");
+    await afterLogin(f.pw.value, f.remember.checked);
+  });
+  on("fForgot", async (f) => {
+    const { error } = await sb.auth.resetPasswordForEmail(f.email.value.trim(), { redirectTo: location.origin + location.pathname });
+    if (error) throw error;
+    gate("forgot", { msg: "Check your email for a link. Open it on this computer, then enter your recovery code." });
+  });
+  on("fReset", async (f) => {
+    if (f.pw.value.length < 10) throw new Error("Use at least 10 characters.");
+    const { data: ring, error } = await sb.from("keyring").select("*").maybeSingle();
+    if (error) throw error;
+    if (!ring) throw new Error("This account has no saved data yet. Sign in normally.");
+    let raw;
+    try { raw = await unwrap({ salt: ring.rsalt, iv: ring.riv, wrapped: ring.rwrapped }, normCode(f.code.value).replace(/-/g, "")); }
+    catch (e) { throw new Error("That recovery code doesn't match."); }
+    const a = await wrap(raw, f.pw.value);
+    const { error: e2 } = await sb.from("keyring").update({ salt: a.salt, iv: a.iv, wrapped: a.wrapped }).eq("user_id", ring.user_id);
+    if (e2) throw e2;
+    const { data: { user } } = await sb.auth.getUser();
+    const { error: e3 } = await sb.auth.updateUser({ password: await loginSecret(user.email, f.pw.value) });
+    if (e3) throw e3;
+    await afterLogin(f.pw.value, true);
+  });
+  $("gCodeCopy").onclick = () => copy($("gCode").textContent, "Recovery code");
+  $("gCodeDl").onclick = () => download("prospect-crm-recovery-code.txt", "Prospect CRM recovery code\n" + (cloudUser && cloudUser.email || "") + "\n\n" + $("gCode").textContent + "\n\nKeep this safe. With your email, it is the only way back into your data if you forget your password.\n", "text/plain");
+  $("gCodeDone").onclick = () => enterApp();
+}
+
+async function boot() {
+  wireGate();
+  const saved = localStorage.getItem("crm:mode");
+  if (HAS_CLOUD) {
+    sb = supabase.createClient(CFG.supabaseUrl, CFG.supabaseAnonKey, { auth: { persistSession: true, detectSessionInUrl: true } });
+    sb.auth.onAuthStateChange((ev, session) => { if (ev === "PASSWORD_RECOVERY") { cloudUser = session && session.user; setTimeout(() => gate("reset"), 0); } });
+    const { data: { session } } = await sb.auth.getSession();
+    if (location.hash.includes("type=recovery")) return;
+    if (session && saved !== "local") {
+      cloudUser = session.user;
+      const k = await idb.get("dek:" + session.user.id);
+      if (k) { DEK = k; mode = "cloud"; try { await cloudLoad(); return enterApp(); } catch (e) { /* fall through to unlock */ } }
+      $("gUnlockWho").textContent = session.user.email;
+      return gate("unlock");
+    }
+  }
+  if (saved === "local") return useLocal();
+  gate("welcome");
+}
+async function signOut() {
+  if (mode === "cloud") { if (cloudUser) await idb.del("dek:" + cloudUser.id); await sb.auth.signOut(); }
+  DEK = null; cloudUser = null; mode = null; localStorage.removeItem("crm:mode");
+  S.p = {}; S.c = {}; S.loaded = false; closeDrawer(); gate("welcome");
+}
+function download(name, text, type) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
+  document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+}
+
+/* ---------- derived values ---------- */
+const callsOf = (pid) => Object.values(S.c).filter((c) => c.pid === pid).sort((a, b) => b.at.localeCompare(a.at));
+function lastCall(p) { return callsOf(p.id)[0] || null; }
+function lastContact(p) { const lc = lastCall(p); return [p.lastEmail, lc && lc.at].filter(Boolean).sort().pop() || null; }
+const daysSince = (iso) => iso ? Math.floor((Date.now() - new Date(iso)) / DAY) : Infinity;
+const agoTxt = (iso) => { const d = daysSince(iso); return d === Infinity ? "Never" : d <= 0 ? "Today" : d === 1 ? "Yesterday" : d < 60 ? d + " days ago" : fmtD(iso); };
+const fmtD = (iso) => iso ? new Date(iso).toLocaleDateString(undefined, { month: "short", day: "numeric", year: new Date(iso).getFullYear() === new Date().getFullYear() ? undefined : "numeric" }) : "";
+const fmtDT = (iso) => iso ? new Date(iso).toLocaleString(undefined, { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+const isStale = (p) => !!p.tier && daysSince(lastContact(p)) > STALE[p.tier];
+const isDue = (p) => !!p.followUp && new Date(p.followUp) <= new Date();
+const money = (v) => v ? Number(v).toLocaleString(undefined, { style: "currency", currency: "USD", maximumFractionDigits: 0 }) : "";
+const place = (p) => [p.city, p.state].filter(Boolean).join(", ") || p.zip || "";
+
+/* ---------- Outlook links ---------- */
+function olBase() { return S.settings.outlook === "personal" ? "https://outlook.live.com" : "https://outlook.office.com"; }
+function mailLink(p, subject) {
+  if (!p.email) return "";
+  if (S.settings.outlook === "mailto") return "mailto:" + encodeURIComponent(p.email) + (subject ? "?subject=" + encodeURIComponent(subject) : "");
+  return olBase() + "/mail/deeplink/compose?to=" + encodeURIComponent(p.email) + (subject ? "&subject=" + encodeURIComponent(subject) : "");
+}
+function nextMorning(days) { const d = new Date(Date.now() + days * DAY); d.setHours(9, 0, 0, 0); return d; }
+function calLink(p, whenISO, note) {
+  const s = whenISO ? new Date(whenISO) : nextMorning(7), e = new Date(s.getTime() + 15 * 6e4);
+  const body = `Follow up with ${p.name}${p.company ? " (" + p.company + ")" : ""}${p.email ? " <" + p.email + ">" : ""}${p.phone ? "\nPhone: " + p.phone : ""}${note ? "\n\n" + note : ""}`;
+  return olBase() + "/calendar/0/deeplink/compose?path=%2Fcalendar%2Faction%2Fcompose&rru=addevent" +
+    "&subject=" + encodeURIComponent("Follow up: " + p.name) + "&startdt=" + encodeURIComponent(s.toISOString()) +
+    "&enddt=" + encodeURIComponent(e.toISOString()) + "&body=" + encodeURIComponent(body);
+}
+const telLink = (ph) => "tel:" + String(ph || "").replace(/[^\d+]/g, "");
+
+/* ---------- geocoding from bundled US ZIP and city lists ---------- */
+let geo = null;
+async function loadGeo() {
+  if (geo) return geo;
+  const [zt, ct] = await Promise.all([fetch("zips.csv").then((r) => r.text()), fetch("cities.csv").then((r) => r.text())]);
+  const zips = new Map(), cities = new Map();
+  for (const l of zt.split("\n")) { const [z, a, b] = l.split(","); zips.set(z, [+a, +b]); }
+  for (const l of ct.split("\n")) { const [c, s, a, b] = l.split(","); cities.set((c + "|" + s).toUpperCase(), [+a, +b]); }
+  return (geo = { zips, cities });
+}
+const STATES = {ALABAMA:"AL",ALASKA:"AK",ARIZONA:"AZ",ARKANSAS:"AR",CALIFORNIA:"CA",COLORADO:"CO",CONNECTICUT:"CT",DELAWARE:"DE","DISTRICT OF COLUMBIA":"DC",FLORIDA:"FL",GEORGIA:"GA",HAWAII:"HI",IDAHO:"ID",ILLINOIS:"IL",INDIANA:"IN",IOWA:"IA",KANSAS:"KS",KENTUCKY:"KY",LOUISIANA:"LA",MAINE:"ME",MARYLAND:"MD",MASSACHUSETTS:"MA",MICHIGAN:"MI",MINNESOTA:"MN",MISSISSIPPI:"MS",MISSOURI:"MO",MONTANA:"MT",NEBRASKA:"NE",NEVADA:"NV","NEW HAMPSHIRE":"NH","NEW JERSEY":"NJ","NEW MEXICO":"NM","NEW YORK":"NY","NORTH CAROLINA":"NC","NORTH DAKOTA":"ND",OHIO:"OH",OKLAHOMA:"OK",OREGON:"OR",PENNSYLVANIA:"PA","RHODE ISLAND":"RI","SOUTH CAROLINA":"SC","SOUTH DAKOTA":"SD",TENNESSEE:"TN",TEXAS:"TX",UTAH:"UT",VERMONT:"VT",VIRGINIA:"VA",WASHINGTON:"WA","WEST VIRGINIA":"WV",WISCONSIN:"WI",WYOMING:"WY","PUERTO RICO":"PR"};
+async function geocode(p) {
+  if (p.pinned) return p;
+  const zip = String(p.zip || "").trim().slice(0, 5), city = String(p.city || "").trim().toUpperCase();
+  let st = String(p.state || "").trim().toUpperCase(); st = STATES[st] || st;
+  if (!zip && !(city && st)) { delete p.lat; delete p.lng; return p; }
+  try {
+    const g = await loadGeo();
+    const hit = (zip && g.zips.get(zip.padStart(5, "0"))) || (city && st && (g.cities.get(city + "|" + st) || g.cities.get(city.replace(/^SAINT /, "ST. ") + "|" + st) || g.cities.get(city.replace(/^ST\.? /, "SAINT ") + "|" + st)));
+    if (hit) { p.lat = hit[0]; p.lng = hit[1]; } else { delete p.lat; delete p.lng; }
+  } catch (e) { /* keep what we had */ }
+  return p;
+}
+
+/* ---------- header numbers ---------- */
+function renderKpis() {
+  const ps = Object.values(S.p), open = ps.filter((p) => p.stage !== "Won" && p.stage !== "Lost");
+  const due = ps.filter((p) => isDue(p) || isStale(p)).length;
+  const week = Object.values(S.c).filter((c) => daysSince(c.at) < 7).length;
+  const pipe = open.reduce((s, p) => s + (+p.value || 0), 0);
+  $("kpis").innerHTML = [
+    [ps.length, "prospects"], [due, "need attention", due ? "hot" : ""], [week, "calls this week"], [money(pipe) || "$0", "open pipeline"]
+  ].map(([b, s, c]) => `<div class="kpi ${c || ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+}
+
+/* ---------- table ---------- */
+function tierCell(t) { return `<span class="tier" style="--c:var(--t-${esc(t || "")})"><i></i>${esc(TL[t || ""])}</span>`; }
+function filtered() {
+  const q = S.q.toLowerCase();
+  let ps = Object.values(S.p);
+  if (S.tier === "attention") ps = ps.filter((p) => isDue(p) || isStale(p));
+  else if (S.tier !== "all") ps = ps.filter((p) => (p.tier || "") === S.tier);
+  if (S.stage) ps = ps.filter((p) => (p.stage || "Lead") === S.stage);
+  if (q) ps = ps.filter((p) => [p.name, p.company, p.email, p.city, p.state, p.phone, p.notes, ...callsOf(p.id).map((c) => c.notes)].some((v) => String(v || "").toLowerCase().includes(q)));
+  const key = {
+    name: (p) => (p.name || "").toLowerCase(), tier: (p) => TIERS.indexOf(p.tier || ""), stage: (p) => STAGES.indexOf(p.stage || "Lead"),
+    phone: (p) => p.phone || "~", place: (p) => place(p).toLowerCase() || "~", lastCall: (p) => (lastCall(p) || {}).at || "",
+    calls: (p) => callsOf(p.id).length, last: (p) => lastContact(p) || "", follow: (p) => p.followUp || "~", value: (p) => +p.value || 0
+  }[S.sort];
+  return ps.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * S.dir || (a.name || "").localeCompare(b.name || ""); });
+}
+function renderTable() {
+  const counts = { all: 0, attention: 0 }; for (const t of TIERS) counts[t] = 0;
+  for (const p of Object.values(S.p)) { counts.all++; counts[p.tier || ""]++; if (isDue(p) || isStale(p)) counts.attention++; }
+  $("tierChips").innerHTML = [["all", "All"], ["attention", "Needs attention"], ...TIERS.map((t) => [t, TL[t]])]
+    .map(([k, l]) => `<button class="chip ${S.tier === k ? "on" : ""}" data-t="${esc(k)}">${esc(l)} ${counts[k] ? "· " + counts[k] : ""}</button>`).join("");
+  document.querySelectorAll("#tbl th").forEach((th) => th.setAttribute("aria-sort", th.dataset.k === S.sort ? (S.dir > 0 ? "ascending" : "descending") : "none"));
+  const rows = filtered();
+  $("tbl").querySelector("tbody").innerHTML = rows.map((p) => {
+    const lc = lastCall(p), n = callsOf(p.id).length, last = lastContact(p);
+    return `<tr data-id="${esc(p.id)}">
+      <td><span class="nm">${esc(p.name)}</span><span class="sub">${esc([p.title, p.company].filter(Boolean).join(", "))}</span><span class="sub">${esc(p.email)}</span></td>
+      <td>${tierCell(p.tier)}</td>
+      <td><span class="stage">${esc(p.stage || "Lead")}</span>${p.sample ? '<span class="sub">Sample</span>' : ""}</td>
+      <td>${esc(p.phone)}</td>
+      <td>${esc(place(p))}</td>
+      <td>${lc ? `<span class="callchip">${esc(lc.outcome)}</span>${esc(fmtD(lc.at))}<span class="sub">${esc((lc.notes || "").slice(0, 70))}${(lc.notes || "").length > 70 ? "…" : ""}</span>` : ""}</td>
+      <td class="num">${n || ""}</td>
+      <td class="${isStale(p) ? "late" : ""}" title="${isStale(p) ? esc(`Over ${STALE[p.tier]} days for ${TL[p.tier]}`) : ""}">${esc(agoTxt(last))}</td>
+      <td class="${isDue(p) ? "late" : ""}">${esc(fmtD(p.followUp))}<span class="sub">${esc(p.followNote)}</span></td>
+      <td class="num">${esc(money(p.value))}</td></tr>`;
+  }).join("");
+  const em = $("tblEmpty");
+  if (!S.loaded) { em.hidden = false; em.innerHTML = "<h2>Loading your prospects…</h2>"; }
+  else if (!Object.keys(S.p).length) {
+    em.hidden = false;
+    em.innerHTML = `<h2>Start your prospect list</h2>Add people one at a time, import a CSV from Outlook, or try it with sample data first.<div class="bar"><button class="pri" data-act="add">Add prospect</button><a class="btn" href="#account">Import from Outlook</a><button data-act="sample">Load sample prospects</button></div>`;
+  } else if (!rows.length) { em.hidden = false; em.innerHTML = "No prospects match these filters."; }
+  else em.hidden = true;
+}
+
+/* ---------- drawer: one prospect ---------- */
+const fld = (k, label, type = "text", attrs = "") => `<label class="f"><span>${label}</span><input name="${k}" type="${type}" ${attrs}></label>`;
+function openDrawer(id) {
+  const isNew = !id;
+  const p = isNew ? { id: uid(), name: "", tier: "", stage: "Lead", created: nowISO() } : S.p[id];
+  if (!p) return;
+  S.open = p.id;
+  $("dTitle").textContent = isNew ? "New prospect" : p.name;
+  const calls = isNew ? [] : callsOf(p.id);
+  $("dBody").innerHTML = `
+    ${isNew ? "" : `<div class="acts">
+      ${p.email ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(mailLink(p))}">Email in Outlook</a>` : ""}
+      <a class="btn out" id="dCal" target="_blank" rel="noopener" href="${esc(calLink(p, p.followUp, p.followNote))}">Follow-up in Outlook</a>
+      ${p.phone ? `<a class="btn" href="${esc(telLink(p.phone))}">Call ${esc(p.phone)}</a>` : ""}
+      <button data-act="logcall">Log a call</button>
+    </div>`}
+    <form id="pForm">
+      ${fld("name", "Name", "text", "required")}
+      <div class="row2">${fld("company", "Company")}${fld("title", "Job title")}</div>
+      <div class="row2">${fld("email", "Email", "email")}${fld("phone", "Phone", "tel")}</div>
+      <div class="row2">
+        <label class="f"><span>Tier</span><select name="tier">${TIERS.map((t) => `<option value="${t}">${TL[t]}</option>`).join("")}</select></label>
+        <label class="f"><span>Stage</span><select name="stage">${STAGES.map((s) => `<option>${s}</option>`).join("")}</select></label>
+      </div>
+      ${fld("value", "Deal value (USD)", "number", 'min="0" step="100"')}
+      ${fld("address", "Street address")}
+      <div class="row3">${fld("city", "City")}${fld("state", "State")}${fld("zip", "ZIP")}</div>
+      <div class="sub" style="font-size:13px;color:var(--mute);margin:-4px 0 10px" id="geoMsg">${p.lat != null ? (p.pinned ? "Placed by hand on the map." : "On the map.") : "Not on the map yet."} <button type="button" data-act="pin" style="min-height:32px;font-size:13px;padding:2px 10px">${p.pinned ? "Move pin" : "Place on map by hand"}</button></div>
+      <div class="row2">${fld("followUp", "Next follow-up", "datetime-local")}${fld("followNote", "Follow-up note")}</div>
+      <div class="bar">${[3, 7, 14, 30].map((d) => `<button type="button" class="chip" data-days="${d}">${d === 7 ? "1 week" : d === 14 ? "2 weeks" : d === 30 ? "1 month" : d + " days"}</button>`).join("")}<button type="button" class="chip" data-days="0">Clear</button></div>
+      <label class="f"><span>Notes</span><textarea name="notes"></textarea></label>
+      <div class="bar"><button class="pri" type="submit">${isNew ? "Add prospect" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete</button>'}</div>
+    </form>
+    ${isNew ? "" : `<section><h3>Calls (${calls.length})</h3>
+      <form id="dCallForm" hidden></form>
+      <ul class="log">${calls.map(callItem).join("") || '<li style="display:block;color:var(--mute)">No calls yet.</li>'}</ul></section>`}`;
+  const f = $("pForm");
+  for (const el of f.elements) if (el.name) el.value = el.name === "followUp" ? (p.followUp ? toLocal(new Date(p.followUp)) : "") : (p[el.name] ?? "");
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const next = Object.assign({}, p);
+    for (const el of f.elements) if (el.name) next[el.name] = el.value.trim();
+    next.followUp = f.elements.followUp.value ? new Date(f.elements.followUp.value).toISOString() : "";
+    next.email = next.email.toLowerCase();
+    next.updated = nowISO();
+    const moved = ["city", "state", "zip"].some((k) => (p[k] || "") !== next[k]);
+    if (moved && next.pinned) delete next.pinned;
+    if (moved || isNew) await geocode(next);
+    await store.put("p", next);
+    toast((isNew ? "Prospect added" : "Saved") + (next.lat == null && (next.zip || next.city) ? ". Couldn't find that place, so place them on the map by hand." : ""));
+    openDrawer(next.id);
+  };
+  f.querySelectorAll("[data-days]").forEach((b) => b.onclick = () => { f.elements.followUp.value = +b.dataset.days ? toLocal(nextMorning(+b.dataset.days)) : ""; });
+  f.elements.followUp.oninput = f.elements.followNote.oninput = () => {
+    const a = $("dCal"); if (a) a.href = calLink(p, f.elements.followUp.value ? new Date(f.elements.followUp.value).toISOString() : "", f.elements.followNote.value);
+  };
+  $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("scrim").hidden = false;
+  if (isNew) f.elements.name.focus();
+}
+function closeDrawer() { S.open = null; $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").hidden = true; }
+function toLocal(d) { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
+
+function callItem(c) {
+  const p = S.p[c.pid];
+  return `<li data-cid="${esc(c.id)}"><time>${esc(fmtDT(c.at))}${c.mins ? "<br>" + esc(c.mins) + " min" : ""}</time>
+    <div><span class="o">${esc(c.outcome)}</span> · ${esc(c.dir === "in" ? "Incoming" : "Outgoing")}${p ? ` · <a href="#" data-open="${esc(p.id)}">${esc(p.name)}</a>` : ""}
+    ${c.notes ? `<p>${esc(c.notes)}</p>` : ""}${c.next ? `<div class="nx">Next step: ${esc(c.next)}</div>` : ""}</div>
+    <div><button data-editcall="${esc(c.id)}">Edit</button></div></li>`;
+}
+
+/* ---------- call form (used on the Call log tab and in the drawer) ---------- */
+function callFormHTML(c, fixedPid) {
+  const ps = Object.values(S.p).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  return `${fixedPid ? `<input type="hidden" name="pid" value="${esc(fixedPid)}">` : `<label class="f"><span>Who</span><select name="pid" required><option value="">Choose a prospect</option>${ps.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.company ? " · " + esc(p.company) : ""}</option>`).join("")}</select></label>`}
+    <div class="row2"><label class="f"><span>When</span><input name="at" type="datetime-local" required></label>
+      <label class="f"><span>Direction</span><select name="dir"><option value="out">Outgoing</option><option value="in">Incoming</option></select></label></div>
+    <div class="row2"><label class="f"><span>Outcome</span><select name="outcome">${OUTCOMES.map((o) => `<option>${o}</option>`).join("")}</select></label>
+      <label class="f"><span>Minutes</span><input name="mins" type="number" min="0" step="1"></label></div>
+    <label class="f"><span>Notes</span><textarea name="notes" placeholder="What did you talk about?"></textarea></label>
+    <label class="f"><span>Next step</span><input name="next" placeholder="e.g. send pricing by Friday"></label>
+    <label class="f"><span>Set follow-up for</span><select name="fu"><option value="">No change</option><option value="3">3 days</option><option value="7">1 week</option><option value="14">2 weeks</option><option value="30">1 month</option></select></label>
+    <div class="bar"><button class="pri" type="submit">${c ? "Save call" : "Log call"}</button>${c ? '<button type="button" data-act="cancel">Cancel</button><button type="button" class="danger" data-act="delcall">Delete</button>' : ""}</div>`;
+}
+function wireCallForm(form, c, fixedPid, after) {
+  form.innerHTML = callFormHTML(c, fixedPid);
+  const e = form.elements;
+  if (c) { e.pid.value = c.pid; e.at.value = toLocal(new Date(c.at)); e.dir.value = c.dir || "out"; e.outcome.value = c.outcome; e.mins.value = c.mins || ""; e.notes.value = c.notes || ""; e.next.value = c.next || ""; }
+  else e.at.value = toLocal(new Date());
+  let armed = false;
+  form.onclick = async (ev) => {
+    const a = ev.target.closest("[data-act]"); if (!a) return;
+    if (a.dataset.act === "cancel") after();
+    if (a.dataset.act === "delcall") { if (!armed) { armed = true; a.textContent = "Tap again to delete"; return; } await store.del("c", c.id); toast("Call deleted"); after(); }
+  };
+  form.onsubmit = async (ev) => {
+    ev.preventDefault();
+    if (!e.pid.value) return toast("Choose who you called");
+    const at = new Date(e.at.value);
+    const call = Object.assign({}, c || { id: uid(), created: nowISO() }, {
+      pid: e.pid.value, at: (c && e.at.value === toLocal(new Date(c.at))) ? c.at : at.toISOString(), dir: e.dir.value, outcome: e.outcome.value,
+      mins: e.mins.value, notes: e.notes.value.trim(), next: e.next.value.trim()
+    });
+    await store.put("c", call);
+    const p = S.p[call.pid];
+    if (p) {
+      const np = Object.assign({}, p); let ch = false;
+      if (e.fu.value) { np.followUp = nextMorning(+e.fu.value).toISOString(); np.followNote = call.next || np.followNote || ""; ch = true; }
+      if ((np.stage || "Lead") === "Lead") { np.stage = "Contacted"; ch = true; }
+      if (call.outcome === "Meeting booked" && STAGES.indexOf(np.stage) < 2) { np.stage = "Qualified"; ch = true; }
+      if (ch) { np.updated = nowISO(); await store.put("p", np); }
+    }
+    toast(c ? "Call updated" : "Call logged" + (p ? " for " + p.name : ""));
+    after(call);
+  };
+}
+
+/* ---------- call log tab ---------- */
+function renderCalls() {
+  const f = $("callForm");
+  if (!f.dataset.ready || f.dataset.n !== String(Object.keys(S.p).length)) {
+    const keep = f.elements.pid ? f.elements.pid.value : "";
+    if (!f.contains(document.activeElement) || !f.dataset.ready) {
+      wireCallForm(f, null, null, () => { f.dataset.ready = ""; renderCalls(); });
+      if (keep) f.elements.pid.value = keep;
+      f.dataset.ready = "1"; f.dataset.n = String(Object.keys(S.p).length);
+    }
+  }
+  $("cOutcome").innerHTML = `<option value="">All outcomes</option>` + OUTCOMES.map((o) => `<option ${S.co === o ? "selected" : ""}>${o}</option>`).join("");
+  const q = S.cq.toLowerCase();
+  const cs = Object.values(S.c).filter((c) => (!S.co || c.outcome === S.co) && (!q || [c.notes, c.next, c.outcome, (S.p[c.pid] || {}).name, (S.p[c.pid] || {}).company].some((v) => String(v || "").toLowerCase().includes(q))))
+    .sort((a, b) => b.at.localeCompare(a.at));
+  $("callList").innerHTML = cs.map(callItem).join("");
+  $("callEmpty").hidden = cs.length > 0;
+}
+
+/* ---------- map ---------- */
+let map = null, layer = null;
+async function initMap() {
+  if (map || !window.L) return;
+  map = L.map("map", { worldCopyJump: true, zoomSnap: 0.5, attributionControl: false }).setView([39, -96], 4);
+  layer = L.layerGroup().addTo(map);
+  map.on("click", async (e) => {
+    if (!S.placing) return;
+    const p = S.p[S.placing]; S.placing = null; $("placeNote").hidden = true;
+    if (!p) return;
+    await store.put("p", Object.assign({}, p, { lat: +e.latlng.lat.toFixed(4), lng: +e.latlng.lng.toFixed(4), pinned: true, updated: nowISO() }));
+    toast(p.name + " placed on the map");
+  });
+  try {
+    const [w, us] = await Promise.all([fetch("countries-110m.json").then((r) => r.json()), fetch("states-10m.json").then((r) => r.json())]);
+    const st = { className: "land", weight: 0.8, fillOpacity: 1 };
+    const world = topojson.feature(w, w.objects.countries);
+    world.features = world.features.filter((f) => f.id !== "840");
+    L.geoJSON(world, { style: () => st, interactive: false }).addTo(map).bringToBack();
+    L.geoJSON(topojson.feature(us, us.objects.states), { style: () => st, interactive: false }).addTo(map);
+    layer.eachLayer((m) => m.bringToFront());
+  } catch (e) { /* markers still work without the outline */ }
+  setTimeout(() => map.invalidateSize(), 50);
+}
+function renderMap() {
+  if (!window.L) { $("map").innerHTML = '<div class="empty">The map library didn\'t load. Check your connection and reload.</div>'; return; }
+  initMap();
+  if (!map) return;
+  map.invalidateSize();
+  layer.clearLayers();
+  const ps = Object.values(S.p), on = ps.filter((p) => p.lat != null && p.lng != null), off = ps.filter((p) => p.lat == null || p.lng == null);
+  for (const p of on) {
+    const col = getComputedStyle(document.documentElement).getPropertyValue("--t-" + (p.tier || "")).trim() || "#b9c4d0";
+    const lc = lastCall(p);
+    const m = L.circleMarker([p.lat, p.lng], { radius: p.tier === "platinum" ? 10 : p.tier === "gold" ? 9 : 7, color: isDue(p) || isStale(p) ? "#dc2626" : "#ffffff", weight: isDue(p) || isStale(p) ? 3 : 1.5, fillColor: col, fillOpacity: 0.95 });
+    const div = document.createElement("div");
+    div.innerHTML = `<b>${esc(p.name)}</b><br><span style="color:var(--mute)">${esc([p.company, place(p)].filter(Boolean).join(" · "))}</span>
+      <div style="margin-top:4px">${tierCell(p.tier)} · ${esc(p.stage || "Lead")}</div>
+      <div style="font-size:13px;margin-top:4px">Last contact: ${esc(agoTxt(lastContact(p)))}${lc ? "<br>Last call: " + esc(lc.outcome) + ", " + esc(fmtD(lc.at)) : ""}${p.followUp ? `<br><span class="${isDue(p) ? "late" : ""}">Follow up ${esc(fmtD(p.followUp))}</span>` : ""}</div>
+      <div class="acts">${p.email ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(mailLink(p))}">Email in Outlook</a>` : ""}
+      <a class="btn out" target="_blank" rel="noopener" href="${esc(calLink(p, p.followUp, p.followNote))}">Follow-up</a>
+      <button data-open="${esc(p.id)}">Open</button></div>`;
+    m.bindPopup(div); m.bindTooltip(p.name);
+    layer.addLayer(m);
+  }
+  if (on.length && !map._fitted) { map.fitBounds(L.latLngBounds(on.map((p) => [p.lat, p.lng])).pad(0.3), { maxZoom: 8 }); map._fitted = true; }
+  $("noLocH").textContent = off.length ? `Not on the map (${off.length})` : "Everyone is on the map";
+  $("noLocP").hidden = !off.length;
+  $("noLoc").innerHTML = off.sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((p) => `<li><span>${esc(p.name)}<span class="sub" style="display:block;color:var(--mute);font-size:12px">${esc(p.company || "")}</span></span><span style="display:flex;gap:4px"><button data-place="${esc(p.id)}">Place</button><button data-open="${esc(p.id)}">Edit</button></span></li>`).join("");
+  $("legend").innerHTML = TIERS.map((t) => tierCell(t)).join("") + '<span class="tier"><i style="background:transparent;border:3px solid #dc2626"></i>Needs attention</span><span>Click a pin to email or set a follow-up in Outlook.</span>';
+}
+function startPlacing(id) {
+  const p = S.p[id]; if (!p) return;
+  closeDrawer(); S.placing = id;
+  $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where <b>${esc(p.name)}</b> is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button>`;
+  location.hash = "map";
+}
+
+/* ---------- account, import, export ---------- */
+function renderAccount() {
+  const cloud = mode === "cloud";
+  $("acctText").innerHTML = cloud
+    ? `Signed in as <b>${esc(cloudUser && cloudUser.email)}</b>. Your prospects, calls and settings are encrypted on this computer with your password before they're uploaded, so the server only holds scrambled data that nobody else can read.`
+    : `<b>This computer only.</b> Your ${Object.keys(S.p).length} prospects and ${Object.keys(S.c).length} calls are saved in this browser. Nothing is sent anywhere. Clearing your browser data erases them, so export a backup now and then.`;
+  $("acctUpgrade").hidden = cloud || !HAS_CLOUD;
+  $("acctPw").hidden = !cloud;
+  $("signOutBtn").textContent = cloud ? "Sign out" : "Switch to an account";
+  $("lastBackup").textContent = localStorage.getItem("crm:lastBackup") ? "Last backup: " + agoTxt(localStorage.getItem("crm:lastBackup")).toLowerCase() : "No backup yet.";
+  document.querySelectorAll('#olChoice input').forEach((r) => r.checked = r.value === (S.settings.outlook || "work"));
+}
+function parseCSV(t) {
+  const rows = []; let row = [], f = "", q = false;
+  for (let i = 0; i < t.length; i++) {
+    const ch = t[i];
+    if (q) { if (ch === '"') { if (t[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; }
+    else if (ch === '"') q = true;
+    else if (ch === ",") { row.push(f); f = ""; }
+    else if (ch === "\n" || ch === "\r") { if (ch === "\r" && t[i + 1] === "\n") i++; row.push(f); rows.push(row); row = []; f = ""; }
+    else f += ch;
+  }
+  if (f || row.length) { row.push(f); rows.push(row); }
+  return rows.filter((r) => r.some((x) => x.trim()));
+}
+const H = {
+  name: ["name", "full name", "display name", "contact"], first: ["first name", "given name"], last: ["last name", "surname", "family name"],
+  email: ["e-mail address", "email", "email address", "e-mail", "primary email"], company: ["company", "organization", "account", "company name"],
+  title: ["job title", "title"], phone: ["phone", "business phone", "mobile phone", "mobile", "primary phone", "home phone"],
+  address: ["business street", "street", "address"], city: ["business city", "city", "home city"], state: ["business state", "state", "region", "province", "home state"],
+  zip: ["business postal code", "postal code", "zip", "zip code", "home postal code"], tier: ["tier"], stage: ["stage", "status"], notes: ["notes"], value: ["value", "deal value", "amount"]
+};
+async function importText(text) {
+  text = text.trim(); if (!text) return "Nothing to import.";
+  let recs = [];
+  if (text.startsWith("{") || text.startsWith("[")) {
+    const j = JSON.parse(text); const list = Array.isArray(j) ? j : j.contacts || [];
+    recs = list.map((c) => ({ name: c.name, email: c.email, tier: c.tier || "", followUp: c.followUp || "", followNote: c.note || "", lastEmail: [c.lastSent, c.lastRecv].filter(Boolean).sort().pop() || "" }));
+  } else {
+    const rows = parseCSV(text); const head = rows.shift().map((h) => h.trim().toLowerCase());
+    const col = (k) => { for (const n of H[k]) { const i = head.indexOf(n); if (i >= 0) return i; } return -1; };
+    const idx = Object.fromEntries(Object.keys(H).map((k) => [k, col(k)]));
+    const phones = H.phone.map((n) => head.indexOf(n)).filter((i) => i >= 0);
+    recs = rows.map((r) => {
+      const g = (k) => idx[k] >= 0 ? (r[idx[k]] || "").trim() : "";
+      const o = { name: g("name") || [g("first"), g("last")].filter(Boolean).join(" "), email: g("email").toLowerCase(), company: g("company"), title: g("title"),
+        phone: phones.map((i) => (r[i] || "").trim()).find(Boolean) || "", address: g("address"), city: g("city"), state: g("state"), zip: g("zip"), notes: g("notes"), value: g("value").replace(/[^\d.]/g, "") };
+      const t = g("tier").toLowerCase(); if (TL[t] !== undefined) o.tier = t;
+      const s = STAGES.find((x) => x.toLowerCase() === g("stage").toLowerCase()); if (s) o.stage = s;
+      if (!o.name) o.name = o.email;
+      return o;
+    });
+  }
+  recs = recs.filter((r) => r.name);
+  if (!recs.length) return "Couldn't find any names or emails. Check the first row has column headings.";
+  const byEmail = new Map(Object.values(S.p).filter((p) => p.email).map((p) => [p.email, p]));
+  let added = 0, updated = 0;
+  for (const r of recs) {
+    const old = r.email && byEmail.get(r.email);
+    const p = Object.assign({}, old || { id: uid(), stage: "Lead", tier: "", created: nowISO() });
+    for (const [k, v] of Object.entries(r)) if (v && !(k === "lastEmail" && p.lastEmail && p.lastEmail > v)) p[k] = v;
+    p.updated = nowISO();
+    if (!p.pinned) await geocode(p);
+    await store.put("p", p);
+    old ? updated++ : added++;
+    if (r.email) byEmail.set(r.email, p);
+  }
+  return `Imported ${added} new and updated ${updated} existing prospect${added + updated === 1 ? "" : "s"}.`;
+}
+const csvCell = (v) => /[",\n]/.test(String(v ?? "")) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? "");
+async function copy(text, what) { try { await navigator.clipboard.writeText(text); toast(what + " copied. Paste into Excel or a sheet."); } catch (e) { toast("Your browser blocked copying."); } }
+
+function sampleData() {
+  const ago = (d) => new Date(Date.now() - d * DAY).toISOString();
+  const ps = [
+    ["Priya Raman", "Northwind Traders", "VP Operations", "priya@northwindtraders.com", "(312) 555-0142", "platinum", "Negotiation", 48000, "Chicago", "IL", "60601", 2],
+    ["Marcus Lee", "Contoso", "Procurement Lead", "marcus.lee@contoso.com", "(206) 555-0199", "gold", "Proposal", 22000, "Seattle", "WA", "98101", 12],
+    ["Elena Torres", "Fabrikam", "Director of IT", "etorres@fabrikam.com", "(512) 555-0110", "gold", "Qualified", 15000, "Austin", "TX", "", 41],
+    ["Sam Whitfield", "Adventure Works", "Owner", "sam@adventure-works.com", "(303) 555-0175", "silver", "Contacted", 6000, "Denver", "CO", "", 65],
+    ["Grace Okafor", "Litware", "COO", "grace.okafor@litware.com", "(617) 555-0123", "platinum", "Won", 52000, "Boston", "MA", "02110", 4],
+    ["Tom Becker", "Tailspin Toys", "Buyer", "tbecker@tailspintoys.com", "(404) 555-0188", "new", "Lead", 3000, "Atlanta", "GA", "", 95],
+    ["Aiko Sato", "Wingtip Toys", "Marketing Manager", "aiko@wingtiptoys.com", "(415) 555-0137", "silver", "Qualified", 9000, "San Francisco", "CA", "", 15]
+  ].map(([name, company, title, email, phone, tier, stage, value, city, state, zip, d], i) => ({
+    id: "sample" + i, sample: true, name, company, title, email, phone, tier, stage, value: String(value), city, state, zip, lastEmail: ago(d), created: nowISO(),
+    followUp: i === 1 ? nextMorning(-1).toISOString() : i === 2 ? nextMorning(5).toISOString() : "", followNote: i === 1 ? "Send revised pricing" : i === 2 ? "Demo with IT team" : ""
+  }));
+  const cs = [
+    [0, 1, "Connected", 22, "Walked through renewal terms. Wants 3-year option priced.", "Send 3-year pricing"],
+    [0, 9, "Meeting booked", 8, "Booked onsite for next month.", ""],
+    [1, 12, "Left voicemail", 0, "", "Try again Tuesday"],
+    [2, 6, "Connected", 15, "Budget approved for Q1. Needs security review.", "Send security packet"],
+    [3, 40, "No answer", 0, "", ""],
+    [4, 4, "Connected", 30, "Signed. Kickoff scheduled.", "Intro to onboarding team"],
+    [6, 3, "Call back later", 2, "In a meeting, asked to call Thursday.", "Call Thursday 2pm"]
+  ].map(([pi, d, outcome, mins, notes, next], i) => ({ id: "samplecall" + i, sample: true, pid: "sample" + pi, at: ago(d), dir: "out", outcome, mins: mins ? String(mins) : "", notes, next, created: nowISO() }));
+  return { ps, cs };
+}
+
+/* ---------- shell ---------- */
+let toastT;
+function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = document.createElement("div"); el.className = "toast"; el.setAttribute("role", "status"); document.body.appendChild(el); } el.textContent = t; clearTimeout(toastT); toastT = setTimeout(() => el.remove(), 3500); }
+function banner(t) { $("banner").textContent = t; $("banner").hidden = !t; }
+function route() {
+  const v = (location.hash || "#table").slice(1);
+  S.view = ["table", "map", "calls", "account"].includes(v) ? v : "table";
+  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("on", a.dataset.v === S.view);
+  for (const k of ["table", "map", "calls", "account"]) $("v-" + k).hidden = k !== S.view;
+  renderAll();
+}
+function renderAll() {
+  renderKpis();
+  if (S.view === "table") renderTable();
+  else if (S.view === "map") renderMap();
+  else if (S.view === "calls") renderCalls();
+  else renderAccount();
+  if (S.open && S.p[S.open] && !$("drawer").contains(document.activeElement)) { const t = $("dTitle"); t.textContent = S.p[S.open].name; }
+}
+
+$("fStage").innerHTML = `<option value="">All stages</option>` + STAGES.map((s) => `<option>${s}</option>`).join("");
+$("q").oninput = (e) => { S.q = e.target.value; renderTable(); };
+$("fStage").onchange = (e) => { S.stage = e.target.value; renderTable(); };
+$("cq").oninput = (e) => { S.cq = e.target.value; renderCalls(); };
+$("cOutcome").onchange = (e) => { S.co = e.target.value; renderCalls(); };
+$("addBtn").onclick = () => openDrawer(null);
+$("tierChips").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { S.tier = b.dataset.t; renderTable(); } };
+$("tbl").querySelector("thead").onclick = (e) => { const th = e.target.closest("th"); if (!th) return; if (S.sort === th.dataset.k) S.dir *= -1; else { S.sort = th.dataset.k; S.dir = ["name", "tier", "stage", "place", "follow", "phone"].includes(th.dataset.k) ? 1 : -1; } renderTable(); };
+$("tbl").querySelector("tbody").onclick = (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id); };
+$("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
+document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.open) closeDrawer(); });
+let delArmed = false;
+document.addEventListener("click", async (e) => {
+  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); openDrawer(o.dataset.open); return; }
+  const pl = e.target.closest("[data-place]"); if (pl) { startPlacing(pl.dataset.place); return; }
+  const ec = e.target.closest("[data-editcall]");
+  if (ec) {
+    const c = S.c[ec.dataset.editcall], li = ec.closest("li"); if (!c || !li) return;
+    const f = document.createElement("form"); f.className = "card"; li.replaceWith(f);
+    wireCallForm(f, c, null, () => { if (S.open) openDrawer(S.open); renderAll(); if (S.view === "calls") { $("callForm").dataset.ready = ""; renderCalls(); } });
+    return;
+  }
+  const a = e.target.closest("[data-act]"); if (!a || a.closest("#callForm, #dCallForm") ) return;
+  const act = a.dataset.act;
+  if (act === "add") openDrawer(null);
+  if (act === "sample") $("loadSample").click();
+  if (act === "cancelplace") { S.placing = null; $("placeNote").hidden = true; }
+  if (act === "pin") startPlacing(S.open);
+  if (act === "del") {
+    if (!delArmed) { delArmed = true; a.textContent = "Tap again to delete, with its calls"; setTimeout(() => delArmed = false, 4000); return; }
+    delArmed = false; const id = S.open; closeDrawer();
+    for (const c of callsOf(id)) await store.del("c", c.id);
+    await store.del("p", id); toast("Prospect deleted");
+  }
+  if (act === "logcall") {
+    const f = $("dCallForm"); f.hidden = false; f.className = "card";
+    wireCallForm(f, null, S.open, () => openDrawer(S.open));
+    f.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
+});
+$("olChoice").onchange = (e) => { S.settings.outlook = e.target.value; store.saveSettings(); toast("Outlook buttons updated"); };
+$("csvFile").onchange = async (e) => { const f = e.target.files[0]; if (f) $("csvText").value = await f.text(); };
+$("importBtn").onclick = async () => {
+  $("importMsg").textContent = "Importing…";
+  try { $("importMsg").textContent = await importText($("csvText").value); $("csvText").value = ""; $("csvFile").value = ""; }
+  catch (e) { $("importMsg").textContent = "Couldn't read that: " + (e.message || e); }
+};
+$("copyCsv").onclick = () => {
+  const cols = ["name", "company", "title", "email", "phone", "tier", "stage", "value", "address", "city", "state", "zip", "followUp", "followNote", "notes"];
+  const rows = Object.values(S.p).map((p) => { const lc = lastCall(p); return [...cols.map((k) => k === "tier" ? TL[p.tier || ""] : p[k]), callsOf(p.id).length, lc ? lc.at : "", lc ? lc.outcome : "", lastContact(p) || ""]; });
+  copy([[...cols, "calls", "lastCall", "lastCallOutcome", "lastContact"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Prospects");
+};
+$("copyCalls").onclick = () => {
+  const rows = Object.values(S.c).sort((a, b) => b.at.localeCompare(a.at)).map((c) => [c.at, (S.p[c.pid] || {}).name, (S.p[c.pid] || {}).company, c.dir === "in" ? "Incoming" : "Outgoing", c.outcome, c.mins, c.notes, c.next]);
+  copy([["when", "prospect", "company", "direction", "outcome", "minutes", "notes", "nextStep"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Call log");
+};
+$("loadSample").onclick = async () => {
+  const { ps, cs } = sampleData();
+  for (const p of ps) { await geocode(p); await store.put("p", p); }
+  for (const c of cs) await store.put("c", c);
+  toast("Sample prospects loaded"); location.hash = "table";
+};
+$("clearSample").onclick = async () => {
+  for (const c of Object.values(S.c).filter((c) => c.sample)) await store.del("c", c.id);
+  for (const p of Object.values(S.p).filter((p) => p.sample)) await store.del("p", p.id);
+  toast("Sample prospects removed");
+};
+window.addEventListener("hashchange", route);
+route();
+$("exportBtn").onclick = () => {
+  download("prospect-crm-backup-" + new Date().toLocaleDateString("en-CA") + ".json", JSON.stringify({ app: "prospect-crm", version: 1, exported: nowISO(), p: S.p, c: S.c, settings: S.settings }), "application/json");
+  localStorage.setItem("crm:lastBackup", nowISO()); renderAccount();
+};
+$("restoreFile").onchange = async (e) => {
+  const f = e.target.files[0]; if (!f) return;
+  try {
+    const j = JSON.parse(await f.text());
+    if (j.app !== "prospect-crm") throw new Error("That isn't a Prospect CRM backup.");
+    for (const v of Object.values(j.p || {})) await store.put("p", v);
+    for (const v of Object.values(j.c || {})) await store.put("c", v);
+    if (j.settings) { S.settings = Object.assign({ outlook: "work" }, j.settings); await store.saveSettings(); }
+    toast(`Restored ${Object.keys(j.p || {}).length} prospects and ${Object.keys(j.c || {}).length} calls`);
+  } catch (err) { toast("Couldn't restore: " + (err.message || err)); }
+  e.target.value = "";
+};
+$("upgradeBtn").onclick = () => { pendingMigrate = true; gate("signup"); };
+$("signOutBtn").onclick = () => signOut();
+$("gSwitch").onclick = (e) => { e.preventDefault(); signOut(); };
+$("acctPw").onsubmit = async (e) => {
+  e.preventDefault(); const f = e.target.elements;
+  if (f.pw.value !== f.pw2.value) return $("pwMsg").textContent = "The passwords don't match.";
+  try {
+    $("pwMsg").textContent = "Saving…";
+    const { data: ring, error } = await sb.from("keyring").select("*").maybeSingle(); if (error) throw error;
+    if (f.pw.value.length < 10) throw new Error("Use at least 10 characters.");
+    let raw; try { raw = await unwrap(ring, f.cur.value); } catch (x) { throw new Error("Your current password isn't right."); }
+    const a = await wrap(raw, f.pw.value);
+    const { error: e2 } = await sb.from("keyring").update({ salt: a.salt, iv: a.iv, wrapped: a.wrapped }).eq("user_id", ring.user_id); if (e2) throw e2;
+    const { error: e3 } = await sb.auth.updateUser({ password: await loginSecret(cloudUser.email, f.pw.value) }); if (e3) throw e3;
+    $("pwMsg").textContent = "Password changed. Your recovery code still works."; e.target.reset();
+  } catch (err) { $("pwMsg").textContent = err.message || String(err); }
+};
+boot();
+}
+</script>
+</body>
+</html>
