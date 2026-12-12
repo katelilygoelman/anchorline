@@ -3,5 +3,5 @@
 // encrypting everything in the browser before upload.
 window.CRM_CONFIG = {
   supabaseUrl: "https://YOUR-PROJECT.supabase.co",
-  supabaseAnonKey: "YOUR-ANON-KEY"
+  supabaseAnonKey: "sb_publishable_mKhT6pGgmCWKC_DmI9rtdQ_U2GDGsmJ"
 };
