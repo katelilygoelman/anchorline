@@ -1053,8 +1053,8 @@ function openDrawer(id, tab, pre) {
       const dup = Object.values(S.p).find((x) => (next.email && x.email === next.email) || (nm && (x.name || "").trim().toLowerCase() === nm && (!next.company || !x.company || x.company.toLowerCase() === next.company.toLowerCase())));
       if (dup) {
         const note = $("dupNote"); note.hidden = false;
-        note.innerHTML = `<b>${esc(dup.name)}</b>${dup.company ? " at " + esc(dup.company) : ""} is already a contact. Is this another building they own?
-          <div class="bar" style="margin-top:8px"><button type="button" class="pri" data-dup="bldg">Add as their building</button><button type="button" data-dup="new">No, a different person</button><button type="button" data-dup="open">Open ${esc(dup.name)}</button></div>`;
+        note.innerHTML = `<b>${esc(dup.name)}</b>${dup.company ? " at " + esc(dup.company) : ""} is already in your contacts. Is this the same person?
+          <div class="bar" style="margin-top:8px"><button type="button" class="pri" data-dup="bldg">Same as existing</button><button type="button" data-dup="new">New contact</button></div>`;
         note.onclick = async (ev) => {
           const k = ev.target.dataset.dup; if (!k) return;
           if (k === "new") { f._dupOk = true; note.hidden = true; f.requestSubmit(); }
@@ -1062,7 +1062,7 @@ function openDrawer(id, tab, pre) {
           if (k === "bldg") {
             const b = { address: next.address || "", city: next.city || "", state: next.state || "", zip: next.zip || "" };
             if (f._pin) Object.assign(b, f._pin, { pinned: true }); else if (next.pinned) Object.assign(b, { lat: next.lat, lng: next.lng, pinned: true }); else await geocode(b);
-            await addBldg(dup.id, b); toast("Added as another building for " + dup.name); openDrawer(dup.id);
+            await addBldg(dup.id, b); toast("Added to " + dup.name + (b.address || b.city ? ", with this address as another pin" : "")); openDrawer(dup.id);
           }
         };
         note.scrollIntoView({ behavior: "smooth", block: "center" });
