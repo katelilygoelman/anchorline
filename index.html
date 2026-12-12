@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Prospect CRM</title>
-<meta name="claude:search" content="A personal sales CRM for tracking prospects and clients. Keep a sortable table of contacts with tiers, pipeline stages and follow-ups, see them as pins on a map, and log phone calls that show up in the table. Buttons open an Outlook email or calendar reminder for each contact. Similar to a lightweight Salesforce or HubSpot contact list.">
+<title>Anchorline</title>
+
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
 <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
@@ -141,7 +141,7 @@ form .f span{font-weight:500}
 <body>
 <div id="gate" hidden>
   <div class="gbox" data-screen="welcome">
-    <h1>Prospect CRM</h1>
+    <h1>Anchorline</h1>
     <p class="lead">Your prospects, calls and follow-ups. Choose how to keep your data.</p>
     <div class="cards">
       <div class="c on"><span class="tag">Use on any device</span><h2>Create an account</h2>
@@ -213,7 +213,7 @@ form .f span{font-weight:500}
 <header>
   <div class="top">
     <div>
-      <h1>Prospect CRM</h1>
+      <h1>Anchorline</h1>
       <div class="who" id="who"></div>
     </div>
     <div class="kpis" id="kpis"></div>
@@ -541,7 +541,7 @@ function wireGate() {
     await afterLogin(f.pw.value, true);
   });
   $("gCodeCopy").onclick = () => copy($("gCode").textContent, "Recovery code");
-  $("gCodeDl").onclick = () => download("prospect-crm-recovery-code.txt", "Prospect CRM recovery code\n" + (cloudUser && cloudUser.email || "") + "\n\n" + $("gCode").textContent + "\n\nKeep this safe. With your email, it is the only way back into your data if you forget your password.\n", "text/plain");
+  $("gCodeDl").onclick = () => download("anchorline-recovery-code.txt", "Anchorline recovery code\n" + (cloudUser && cloudUser.email || "") + "\n\n" + $("gCode").textContent + "\n\nKeep this safe. With your email, it is the only way back into your data if you forget your password.\n", "text/plain");
   $("gCodeDone").onclick = () => enterApp();
 }
 
@@ -1066,14 +1066,14 @@ $("clearSample").onclick = async () => {
 window.addEventListener("hashchange", route);
 route();
 $("exportBtn").onclick = () => {
-  download("prospect-crm-backup-" + new Date().toLocaleDateString("en-CA") + ".json", JSON.stringify({ app: "prospect-crm", version: 1, exported: nowISO(), p: S.p, c: S.c, settings: S.settings }), "application/json");
+  download("anchorline-backup-" + new Date().toLocaleDateString("en-CA") + ".json", JSON.stringify({ app: "prospect-crm", version: 1, exported: nowISO(), p: S.p, c: S.c, settings: S.settings }), "application/json");
   localStorage.setItem("crm:lastBackup", nowISO()); renderAccount();
 };
 $("restoreFile").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    if (j.app !== "prospect-crm") throw new Error("That isn't a Prospect CRM backup.");
+    if (j.app !== "prospect-crm") throw new Error("That isn't a Anchorline backup.");
     for (const v of Object.values(j.p || {})) await store.put("p", v);
     for (const v of Object.values(j.c || {})) await store.put("c", v);
     if (j.settings) { S.settings = Object.assign({ outlook: "work" }, j.settings); await store.saveSettings(); }

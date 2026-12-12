@@ -1,4 +1,4 @@
-# Setting up Prospect CRM
+# Setting up Anchorline
 
 The app is static files hosted on GitHub Pages. Accounts and encrypted sync use a Supabase project that you own. Without Supabase it still works in "this computer only" mode.
 

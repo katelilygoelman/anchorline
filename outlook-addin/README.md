@@ -10,11 +10,11 @@ An Outlook add-in (works in new Outlook, Outlook on the web, and classic Outlook
 
 Tiers and follow-ups are stored in your mailbox's add-in settings, so they follow you across devices with no server or database.
 
-## The full CRM
+## Anchorline
 
-`crm/` is a web CRM that works alongside the add-in, with no IT install: a sortable prospect table (tier, stage, deal value, last call, follow-up), a map of prospects, a call log whose calls show in the table, and buttons that open a new Outlook email or Outlook calendar follow-up for any contact. It is hosted at https://claude.ai/artifact/SXAx3MiNBJfFWbcR6bZvWE and saves to your Claude account.
+This add-in works alongside [Anchorline](https://katelilygoelman.github.io/prospect-crm/), the full CRM in this repository's root: prospect table, map, call log and Outlook buttons, with no IT install.
 
-To move contacts from the add-in into the CRM: click **Copy for CRM** in the panel, then in the CRM open **Account & import**, paste, and press **Import**. The panel's **Open CRM** link (set by `crmUrl` in `src/config.js`) opens it. The CRM also imports Outlook's contact CSV export.
+To move contacts from the add-in into Anchorline: click **Copy for Anchorline** in the panel, then in Anchorline open **Account & data**, paste, and press **Import**. **Open Anchorline** in the panel uses `crmUrl` in `src/config.js`.
 
 ## Files
 

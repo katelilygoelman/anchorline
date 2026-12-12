@@ -1,4 +1,4 @@
-# Prospect CRM
+# Anchorline
 
 A small sales CRM: a prospect table (tiers, stages, deal value, follow-ups), a map of prospects, a call log that feeds the table, and buttons that open Outlook emails and calendar follow-ups. Use it without an account (data stays in your browser), or create an account so your data syncs, end-to-end encrypted.
 

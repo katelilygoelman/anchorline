@@ -284,7 +284,7 @@
       const ok = document.execCommand("copy"); ta.remove();
       if (!ok) throw new Error("Outlook blocked the clipboard.");
     }
-    banner(`Copied ${contacts.length} contacts. In the CRM, open Account & data, paste, and press Import.`);
+    banner(`Copied ${contacts.length} contacts. In Anchorline, open Account & data, paste, and press Import.`);
   }
 
   /* ---------- load ---------- */

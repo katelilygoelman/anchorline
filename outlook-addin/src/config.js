@@ -7,7 +7,7 @@ window.PT_CONFIG = {
   // "common" works for both work/school and personal Outlook.com accounts.
   authority: "https://login.microsoftonline.com/common",
 
-  // The full CRM (table, map, call log). "Open CRM" in the panel opens this link.
+  // The full CRM (table, map, call log). "Open Anchorline" in the panel opens this link.
   crmUrl: "https://katelilygoelman.github.io/prospect-crm/",
 
   // How far back to scan mail, and how many messages to read at most per folder.
