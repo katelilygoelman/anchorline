@@ -26,6 +26,21 @@ button:hover,.btn:hover{border-color:var(--sky)}
 .pri{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:600}
 .pri:hover{border-color:var(--ink)}
 #gate{min-height:100vh;background:var(--page);display:grid;place-items:center;padding:32px 16px}
+#gate:has(.welcome:not([hidden])){padding:0;place-items:stretch;background:var(--bg)}
+.welcome{display:grid;grid-template-columns:minmax(0,620px) minmax(0,1fr);min-height:100vh}
+.wl{padding:clamp(24px,5vw,64px);display:flex;flex-direction:column;justify-content:center}
+.wm{display:flex;gap:8px;align-items:center;font-weight:700;font-size:18px;color:#0f766e;margin-bottom:clamp(20px,5vh,44px)}
+.welcome h1{font-size:clamp(30px,3.6vw,42px);line-height:1.08;letter-spacing:-.02em;margin:0 0 10px}
+.welcome .lead{color:var(--mute);margin:0 0 24px;font-size:16px}
+.opts{list-style:none;margin:0;padding:0;border-top:1px solid var(--line)}
+.opts li{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px 24px;align-items:center;padding:20px 0;border-bottom:1px solid var(--line)}
+.opts h2{font-size:18px;margin:0 0 4px}.opts p{margin:0;font-size:15px;line-height:1.5}
+.opts .where{margin-top:6px;font-size:13px;color:#0f766e;font-weight:500}.where.warn{color:var(--bad)}
+.opts .act{display:grid;gap:6px;justify-items:end}.opts .act .sm{font-size:13px;color:var(--mute)}
+.wr{background:#2ee6e6;display:flex;align-items:center;overflow:hidden;padding-left:48px}
+.wr img{width:1100px;max-width:none;border-radius:12px 0 0 12px;box-shadow:0 30px 60px rgba(6,48,47,.28)}
+@media(max-width:980px){.welcome{grid-template-columns:minmax(0,1fr)}.wr{display:none}}
+@media(max-width:560px){.opts li{grid-template-columns:minmax(0,1fr)}.opts .act{justify-items:start}}
 #gate .gbox{background:var(--bg);border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(15,118,110,.10);padding:clamp(20px,4vw,36px);width:min(860px,100%)}
 #gate .gbox.n{width:min(460px,100%)}
 #gate h1{font-size:34px;margin-bottom:4px}#gate h2{font-size:24px;margin-bottom:6px}
@@ -162,25 +177,35 @@ form .f span{font-weight:500}
 </head>
 <body>
 <div id="gate" hidden>
-  <div class="gbox" data-screen="welcome">
-    <h1>Anchorline</h1>
-    <p class="lead">Your prospects, calls and follow-ups. Choose how to keep your data.</p>
-    <div class="cards">
-      <div class="c on"><span class="tag">Use on any device</span><h2>Create an account</h2>
-        <div>Work laptop, home computer and phone.</div>
-        <ul><li>Encrypted on your device with your password before upload</li><li>The server only stores scrambled data. Nobody else can read it</li><li>Sign in anywhere with email and password</li></ul>
-        <p id="gCloudOff" class="sm" style="text-align:left;margin:0 0 10px">Accounts aren't switched on for this copy yet.</p>
-        <button class="pri" data-go="signup" data-needs-cloud>Create account</button>
-        <div class="sm">Already have one? <a href="#" data-go="signin">Sign in</a></div>
-        <p id="gMigrate" class="sm" hidden>Everything on this computer moves into your new account.</p>
-      </div>
-      <div class="c"><span class="tag">No sign-up</span><h2>Use on this computer only</h2>
-        <div>Nothing leaves this browser.</div>
-        <ul><li>No account, no email, nothing collected</li><li>Data stays in this browser on this computer</li><li>Back up or move it with an export file</li></ul>
-        <button id="gLocal">Start without an account</button>
-        <div class="sm">You can turn this into an account later</div>
-      </div>
+  <div class="welcome" data-screen="welcome">
+    <div class="wl">
+      <div class="wm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M7 11h10M4.5 14a7.5 7.5 0 0 0 15 0"/></svg> Anchorline</div>
+      <h1>Where should your prospects live?</h1>
+      <p class="lead">Pick one to start. You can move everything to another option later.</p>
+      <ol class="opts">
+        <li>
+          <div><h2>An account</h2>
+          <p>Use it on your laptop, home computer and phone. Encrypted with your password before it leaves your computer, so only you can read it.</p>
+          <p class="where">Kept on: your Anchorline server, encrypted</p>
+          <p id="gCloudOff" class="where warn" hidden>Accounts aren't switched on for this copy yet.</p></div>
+          <div class="act"><button class="pri" data-go="signup" data-needs-cloud>Create account</button><a href="#" data-go="signin" class="sm">I have one. Sign in</a></div>
+        </li>
+        <li id="optApp">
+          <div><h2>The Mac app</h2>
+          <p>Your data stays inside the app on this Mac and never goes online. Clearing your browser doesn't touch it.</p>
+          <p class="where">Kept in: the app on this Mac</p></div>
+          <div class="act"><a class="btn" id="dlMac" href="https://github.com/katelilygoelman/anchorline/releases/latest" target="_blank" rel="noopener">Download for Mac</a></div>
+        </li>
+        <li id="optLocal">
+          <div><h2 id="localTitle">This browser</h2>
+          <p id="localText">Nothing to install. Your data stays when you close the tab, but clearing your browsing data erases it.</p>
+          <p class="where" id="localWhere">Kept in: this browser only</p></div>
+          <div class="act"><button id="gLocal">Start in this browser</button></div>
+        </li>
+      </ol>
+      <p id="gMigrate" class="where" hidden>Everything you've added so far moves into your new account.</p>
     </div>
+    <div class="wr" aria-hidden="true"><img src="welcome-app.png" alt=""></div>
   </div>
   <form class="gbox n" data-screen="signup" id="fSignup" hidden>
     <h2>Create your account</h2><p class="lead">This takes about a minute.</p>
@@ -369,6 +394,7 @@ const S = { limit: 200, p: {}, c: {}, d: {}, dq: "", dtab: "details", settings: 
 
 /* ---------- storage: encrypted account (Supabase) or this browser only ---------- */
 const CFG = window.CRM_CONFIG || {};
+const IN_APP = !!window.__TAURI__;
 const HAS_CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && !/YOUR/.test(CFG.supabaseUrl + CFG.supabaseAnonKey) && window.supabase);
 let sb = null, DEK = null, cloudUser = null, mode = null, pendingMigrate = false;
 const local = { // this-computer-only records live in IndexedDB (no practical size cap); older copies in localStorage are moved over
@@ -511,6 +537,7 @@ function gate(screen, opts = {}) {
   if (screen === "code") $("gCode").textContent = opts.code;
   if (screen === "welcome") {
     $("gCloudOff").hidden = HAS_CLOUD; for (const b of document.querySelectorAll("[data-needs-cloud]")) b.disabled = !HAS_CLOUD;
+    if (IN_APP) { $("optApp").hidden = true; $("localTitle").textContent = "This Mac only"; $("localText").textContent = "Everything stays inside the Anchorline app on this computer. Nothing is sent anywhere, and clearing your browser doesn't touch it."; $("localWhere").textContent = "Kept on: this Mac, inside the app"; $("gLocal").textContent = "Keep it on this Mac"; }
     $("gMigrate").hidden = !pendingMigrate;
   }
   if (opts.email) for (const i of document.querySelectorAll('#gate input[type=email]')) i.value = opts.email;
