@@ -123,6 +123,14 @@ td .sub{display:block;color:var(--mute);font-size:13px}
 #map{height:min(70vh,640px);border-radius:12px;border:1px solid var(--line)}
 #map.placing,#map.placing .leaflet-interactive{cursor:crosshair}
 tr.sel td{background:#e6fbfb}
+.bldgs{border-top:1px solid var(--line);margin:6px 0 14px;padding-top:12px}
+.bldgs .bh{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
+.bldgs .sub{color:var(--mute);font-size:12px}
+.bldgs ul{list-style:none;margin:0 0 8px;padding:0}
+.bldgs li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line);font-size:14px}
+.bldgs li button{min-height:32px;font-size:13px;padding:4px 10px}
+.badd{display:grid;grid-template-columns:1fr;gap:6px}
+.badd input{min-height:40px}
 .leaflet-container{background:var(--water);font:inherit}
 path.land{fill:var(--land);stroke:var(--border)}
 .leaflet-popup-content{margin:12px 14px;font-size:14px;min-width:200px}
@@ -699,6 +707,29 @@ async function geocode(p) {
   return p;
 }
 
+/* Every building a contact owns: the main address first, then any others. */
+const bldgsOf = (p) => (p.bldgs || []);
+function pinsOf(p) {
+  const out = [];
+  if (p.lat != null && p.lng != null) out.push({ main: 1, lat: p.lat, lng: p.lng, address: p.address, city: p.city, state: p.state, zip: p.zip });
+  for (const b of bldgsOf(p)) if (b.lat != null && b.lng != null) out.push(b);
+  return out;
+}
+const addrLine = (b) => [b.address, [b.city, b.state].filter(Boolean).join(", "), b.zip].filter(Boolean).join(", ") || "No address";
+function bldgList(p) {
+  const bs = bldgsOf(p);
+  return `<div class="bldgs"><div class="bh"><b>Other buildings${bs.length ? ` (${bs.length})` : ""}</b><span class="sub">Each one gets its own pin, linked to ${esc(p.name || "this contact")}.</span></div>
+    <ul>${bs.map((b) => `<li><span>${b.label ? `<b>${esc(b.label)}</b> · ` : ""}${esc(addrLine(b))}<span class="sub" style="display:block">${b.lat != null ? (b.pinned ? "Pinned at an exact spot" : "On the map") : "Not on the map yet"}</span></span><span style="display:flex;gap:4px">${b.lat != null ? `<button type="button" data-flyb="${esc(p.id)}|${esc(b.id)}">Show</button>` : ""}<button type="button" data-bpin="${esc(b.id)}">${b.lat != null ? "Move" : "Place"}</button><button type="button" class="danger" data-bdel="${esc(b.id)}">Remove</button></span></li>`).join("")}</ul>
+    <form id="bForm" class="badd"><input name="label" placeholder="Name (optional), e.g. Elm St plaza"><input name="addr" placeholder="Address, e.g. 22 Elm St, Worcester, MA 01608" required><button type="submit">+ Add building</button><button type="button" data-bpin="new">Pick on map</button></form></div>`;
+}
+async function addBldg(pid, b) {
+  const p = S.p[pid]; if (!p) return;
+  await store.put("p", Object.assign({}, p, { bldgs: bldgsOf(p).concat([Object.assign({ id: uid() }, b)]), updated: nowISO() }));
+}
+async function setBldg(pid, bid, patch) {
+  const p = S.p[pid]; if (!p) return;
+  await store.put("p", Object.assign({}, p, { bldgs: patch ? bldgsOf(p).map((b) => b.id === bid ? Object.assign({}, b, patch) : b) : bldgsOf(p).filter((b) => b.id !== bid), updated: nowISO() }));
+}
 function geoTxt(p) {
   if (p.lat == null) return (p.zip || p.city) ? "Couldn't place this address on the map yet." : "Add an address to put them on the map.";
   return p.pinned ? "Pinned at an exact spot on the map." : `On the map at ${[p.city, p.state, p.zip].filter(Boolean).join(", ")}.`;
@@ -716,6 +747,24 @@ function parseAddress(raw) {
     if (parts.length > 1 || (parts.length === 1 && !/\d/.test(parts[0]))) out.city = parts[parts.length - 1];
   }
   return out;
+}
+function wireBldgs(p) {
+  const slot = $("bldgSlot"); if (!slot) return;
+  slot.innerHTML = bldgList(p);
+  const bf = $("bForm");
+  bf.onsubmit = async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    const raw = bf.elements.addr.value.trim(); if (!raw) return;
+    const a = parseAddress(raw), b = { label: bf.elements.label.value.trim(), address: raw.split(",")[0].trim(), city: a.city || "", state: a.state || "", zip: a.zip || "" };
+    await geocode(b);
+    await addBldg(p.id, b);
+    toast(b.lat != null ? "Building added to the map" : "Building added. Couldn't place that address, so use Place to put it on the map.");
+    openDrawer(p.id);
+  };
+  slot.onclick = async (e) => {
+    const d = e.target.closest("[data-bdel]"); if (d) { e.stopPropagation(); await setBldg(p.id, d.dataset.bdel, null); toast("Building removed"); openDrawer(p.id); return; }
+    const pn = e.target.closest("[data-bpin]"); if (pn) { e.stopPropagation(); startPlacing(p.id, pn.dataset.bpin); return; }
+  };
 }
 /* Exact street location, only when asked: sends just this address to OpenStreetMap. */
 async function exactSpot(q) {
@@ -754,6 +803,7 @@ const COLS = {
   place: { l: "Location", on: 0, cell: (p) => esc(place(p)), key: (p) => place(p).toLowerCase() || "~", asc: 1 },
   lastCall: { l: "Last call", on: 1, cell: (p) => { const lc = lastCall(p); return lc ? `${esc(lc.outcome)} · ${esc(fmtD(lc.at))}<span class="sub">${esc((lc.notes || "").slice(0, 60))}${(lc.notes || "").length > 60 ? "…" : ""}</span>` : ""; }, key: (p) => (lastCall(p) || {}).at || "" },
   calls: { l: "Calls", on: 0, num: 1, cell: (p) => callsOf(p.id).length || "", key: (p) => callsOf(p.id).length },
+  bldgs: { l: "Buildings", on: 0, num: 1, cell: (p) => pinsOf(p).length > 1 || bldgsOf(p).length ? 1 + bldgsOf(p).length : "", key: (p) => bldgsOf(p).length },
   docs: { l: "Documents", on: 0, num: 1, cell: (p) => docsOf(p.id).length || "", key: (p) => docsOf(p.id).length },
   last: { l: "Last contact", on: 1, cell: (p) => esc(agoTxt(lastContact(p))), cls: (p) => isStale(p) ? "late" : "", key: (p) => lastContact(p) || "" },
   follow: { l: "Follow-up", on: 1, cell: (p) => `${esc(fmtD(p.followUp))}<span class="sub">${esc(p.followNote)}</span>`, cls: (p) => isDue(p) ? "late" : "", key: (p) => p.followUp || "~", asc: 1 },
@@ -784,7 +834,7 @@ function filtered() {
   if (S.tier === "attention") ps = ps.filter((p) => isDue(p) || isStale(p));
   else if (S.tier !== "all") ps = ps.filter((p) => (p.tier || "") === S.tier);
   if (S.stage) ps = ps.filter((p) => (p.stage || "Lead") === S.stage);
-  if (q) ps = ps.filter((p) => [p.name, p.company, p.email, p.city, p.state, p.phone, p.notes, ...Object.values(p.f || {}), ...callsOf(p.id).map((c) => c.notes), ...docsOf(p.id).map((d) => d.name)].some((v) => String(v || "").toLowerCase().includes(q)));
+  if (q) ps = ps.filter((p) => [p.name, p.company, p.email, p.city, p.state, p.phone, p.notes, ...Object.values(p.f || {}), ...callsOf(p.id).map((c) => c.notes), ...docsOf(p.id).map((d) => d.name), ...bldgsOf(p).map((b) => [b.label, b.address, b.city, b.zip].join(" ")), p.address, p.zip].some((v) => String(v || "").toLowerCase().includes(q)));
   const col = allCols().find((c) => c.k === S.sort) || { def: COLS.last };
   const key = col.def.key;
   return ps.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * S.dir || (a.name || "").localeCompare(b.name || ""); });
@@ -980,8 +1030,11 @@ function openDrawer(id, tab, pre) {
       <div class="row2">${fld("followUp", "Next follow-up", "datetime-local")}${fld("followNote", "Follow-up note")}</div>
       <div class="bar">${[3, 7, 14, 30].map((d) => `<button type="button" class="chip" data-days="${d}">${d === 7 ? "1 week" : d === 14 ? "2 weeks" : d === 30 ? "1 month" : d + " days"}</button>`).join("")}<button type="button" class="chip" data-days="0">Clear</button></div>
       <label class="f"><span>Notes</span><textarea name="notes"></textarea></label>
+      ${isNew ? "" : '<p class="sub" style="margin:-4px 0 12px">Owns more buildings? Add them under <a href="#" data-act="tobldg">Other buildings</a> below.</p>'}
+      <div id="dupNote" class="note warn" hidden></div>
       <div class="bar"><button class="pri" type="submit">${isNew ? "Add contact" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete contact</button>'}</div>
     </form>
+    ${isNew ? "" : `<div id="bldgSlot" ${S.dtab === "details" ? "" : "hidden"}></div>`}
     ${isNew ? "" : `<section data-pane="calls" ${S.dtab === "calls" ? "" : "hidden"}>
       <form id="dCallForm" hidden></form>
       <ul class="log">${calls.map(callItem).join("") || '<li style="display:block;color:var(--mute)">No calls yet. Use Log call above.</li>'}</ul></section>
@@ -995,6 +1048,27 @@ function openDrawer(id, tab, pre) {
     next.followUp = f.elements.followUp.value ? new Date(f.elements.followUp.value).toISOString() : "";
     next.email = next.email.toLowerCase();
     next.updated = nowISO();
+    if (isNew && !f._dupOk) {
+      const nm = (next.name || "").trim().toLowerCase();
+      const dup = Object.values(S.p).find((x) => (next.email && x.email === next.email) || (nm && (x.name || "").trim().toLowerCase() === nm && (!next.company || !x.company || x.company.toLowerCase() === next.company.toLowerCase())));
+      if (dup) {
+        const note = $("dupNote"); note.hidden = false;
+        note.innerHTML = `<b>${esc(dup.name)}</b>${dup.company ? " at " + esc(dup.company) : ""} is already a contact. Is this another building they own?
+          <div class="bar" style="margin-top:8px"><button type="button" class="pri" data-dup="bldg">Add as their building</button><button type="button" data-dup="new">No, a different person</button><button type="button" data-dup="open">Open ${esc(dup.name)}</button></div>`;
+        note.onclick = async (ev) => {
+          const k = ev.target.dataset.dup; if (!k) return;
+          if (k === "new") { f._dupOk = true; note.hidden = true; f.requestSubmit(); }
+          if (k === "open") openDrawer(dup.id);
+          if (k === "bldg") {
+            const b = { address: next.address || "", city: next.city || "", state: next.state || "", zip: next.zip || "" };
+            if (f._pin) Object.assign(b, f._pin, { pinned: true }); else if (next.pinned) Object.assign(b, { lat: next.lat, lng: next.lng, pinned: true }); else await geocode(b);
+            await addBldg(dup.id, b); toast("Added as another building for " + dup.name); openDrawer(dup.id);
+          }
+        };
+        note.scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+    }
     const moved = ["city", "state", "zip"].some((k) => (p[k] || "") !== next[k]);
     if (moved && next.pinned) delete next.pinned;
     if (moved || isNew) await geocode(next);
@@ -1003,6 +1077,7 @@ function openDrawer(id, tab, pre) {
     toast((isNew ? "Contact added" : "Saved") + (next.lat == null && (next.zip || next.city) ? ". Couldn't find that place, so place them on the map by hand." : ""));
     openDrawer(next.id);
   };
+  if (!isNew) wireBldgs(p);
   f.elements.address.addEventListener("change", async () => {
     const a = parseAddress(f.elements.address.value);
     for (const k of ["city", "state", "zip"]) if (a[k]) f.elements[k].value = a[k];
@@ -1121,10 +1196,24 @@ async function initMap() {
     const lat = +e.latlng.lat.toFixed(4), lng = +e.latlng.lng.toFixed(4);
     if (S.placing === "new") {
       S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing");
-      openDrawer(null, null, Object.assign({ lat, lng, pinned: true }, await nearestPlace(lat, lng)));
+      const near = Object.assign({ lat, lng, pinned: true }, await nearestPlace(lat, lng));
+      const ps = Object.values(S.p).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+      const box = document.createElement("div");
+      box.innerHTML = `<b>Here${near.city ? ": near " + esc(near.city + ", " + near.state) : ""}</b>
+        <div class="acts"><button class="pri" data-k="new">New contact here</button></div>
+        ${ps.length ? `<div style="margin-top:10px;font-size:13px">Or add this building to someone you have:</div>
+        <div class="acts"><select data-k="who" style="max-width:200px">${ps.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("")}</select><button data-k="add">Add building</button></div>` : ""}`;
+      const pop = L.popup().setLatLng([lat, lng]).setContent(box).openOn(map);
+      box.onclick = async (ev) => {
+        const k = ev.target.dataset.k;
+        if (k === "new") { map.closePopup(pop); openDrawer(null, null, near); }
+        if (k === "add") { const pid = box.querySelector("[data-k=who]").value; map.closePopup(pop); await addBldg(pid, Object.assign({ address: "" }, near)); toast("Building added for " + S.p[pid].name); }
+      };
       return;
     }
-    const p = S.p[S.placing]; S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing");
+    const p = S.p[S.placing], bid = S.placingB; S.placing = null; S.placingB = null; $("placeNote").hidden = true; $("map").classList.remove("placing");
+    if (p && bid === "new") { await addBldg(p.id, Object.assign({ lat, lng, pinned: true, address: "" }, await nearestPlace(lat, lng))); toast("Building added for " + p.name); return; }
+    if (p && bid) { await setBldg(p.id, bid, { lat, lng, pinned: true }); toast("Building moved"); return; }
     if (!p) return;
     await store.put("p", Object.assign({}, p, { lat: +e.latlng.lat.toFixed(4), lng: +e.latlng.lng.toFixed(4), pinned: true, updated: nowISO() }));
     toast(p.name + " placed on the map");
@@ -1146,34 +1235,40 @@ function renderMap() {
   if (!map) return;
   map.invalidateSize();
   layer.clearLayers();
-  const ps = Object.values(S.p), on = ps.filter((p) => p.lat != null && p.lng != null), off = ps.filter((p) => p.lat == null || p.lng == null);
+  const ps = Object.values(S.p), on = ps.filter((p) => pinsOf(p).length), off = ps.filter((p) => !pinsOf(p).length);
+  const all = [];
   for (const p of on) {
     const col = getComputedStyle(document.documentElement).getPropertyValue("--t-" + (p.tier || "")).trim() || "#b9c4d0";
-    const lc = lastCall(p);
-    const m = L.circleMarker([p.lat, p.lng], { radius: p.tier === "platinum" ? 10 : p.tier === "gold" ? 9 : 7, color: isDue(p) || isStale(p) ? "#dc2626" : "#ffffff", weight: isDue(p) || isStale(p) ? 3 : 1.5, fillColor: col, fillOpacity: 0.95 });
-    const div = document.createElement("div");
-    div.innerHTML = `<a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a><br><span style="color:var(--mute)">${esc([p.company, place(p)].filter(Boolean).join(" · "))}</span>
+    const lc = lastCall(p), pins = pinsOf(p), many = pins.length > 1;
+    for (const [n, b] of pins.entries()) {
+      all.push([b.lat, b.lng]);
+      const m = L.circleMarker([b.lat, b.lng], { radius: p.tier === "platinum" ? 10 : p.tier === "gold" ? 9 : 7, color: isDue(p) || isStale(p) ? "#dc2626" : many ? "#0f766e" : "#ffffff", weight: isDue(p) || isStale(p) ? 3 : many ? 2.5 : 1.5, fillColor: col, fillOpacity: 0.95 });
+      const div = document.createElement("div");
+      div.innerHTML = `<a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a><br><span style="color:var(--mute)">${esc(p.company || "")}</span>
+      <div style="margin-top:4px;font-size:13px">${many ? `<b>Building ${n + 1} of ${pins.length}</b>${b.label ? " · " + esc(b.label) : ""}<br>` : ""}${esc(addrLine(b))}</div>
       <div style="margin-top:4px">${tierCell(p.tier)} · ${esc(p.stage || "Lead")}</div>
       <div style="font-size:13px;margin-top:4px">Last contact: ${esc(agoTxt(lastContact(p)))}${lc ? "<br>Last call: " + esc(lc.outcome) + ", " + esc(fmtD(lc.at)) : ""}${p.followUp ? `<br><span class="${isDue(p) ? "late" : ""}">Follow up ${esc(fmtD(p.followUp))}</span>` : ""}</div>
       <div class="acts">${p.email ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(mailLink(p))}">Email in Outlook</a>` : ""}
       <a class="btn out" target="_blank" rel="noopener" href="${esc(calLink(p, p.followUp, p.followNote))}">Follow-up</a>
+      ${many ? `<button data-allb="${esc(p.id)}">See all ${pins.length}</button>` : ""}
       <button data-open="${esc(p.id)}" data-go="table">Open in Contacts</button></div>`;
-    m._pid = p.id; m.bindPopup(div); m.bindTooltip(p.name);
-    layer.addLayer(m);
+      m._pid = p.id; m._bid = b.main ? "" : b.id; m.bindPopup(div); m.bindTooltip(p.name + (many ? ` · ${n + 1} of ${pins.length}` : ""));
+      layer.addLayer(m);
+    }
   }
-  if (on.length && !map._fitted) { map.fitBounds(L.latLngBounds(on.map((p) => [p.lat, p.lng])).pad(0.3), { maxZoom: 8 }); map._fitted = true; }
+  if (all.length && !map._fitted) { map.fitBounds(L.latLngBounds(all).pad(0.3), { maxZoom: 8 }); map._fitted = true; }
   $("noLocH").textContent = off.length ? `Not on the map yet (${off.length})` : `Contacts (${ps.length})`;
   $("noLocP").hidden = !off.length;
   const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
-  const li = (p, onMap) => `<li><span><a href="#table" data-open="${esc(p.id)}" data-go="table">${esc(p.name)}</a><span class="sub" style="display:block;color:var(--mute);font-size:12px">${esc([p.company, place(p)].filter(Boolean).join(" · "))}</span></span><span style="display:flex;gap:4px">${onMap ? `<button data-fly="${esc(p.id)}">Show</button>` : `<button data-place="${esc(p.id)}">Place</button>`}</span></li>`;
+  const li = (p, onMap) => `<li><span><a href="#table" data-open="${esc(p.id)}" data-go="table">${esc(p.name)}</a><span class="sub" style="display:block;color:var(--mute);font-size:12px">${esc([p.company, place(p), pinsOf(p).length > 1 ? pinsOf(p).length + " buildings" : ""].filter(Boolean).join(" · "))}</span></span><span style="display:flex;gap:4px">${onMap ? `<button data-fly="${esc(p.id)}">Show</button>` : `<button data-place="${esc(p.id)}">Place</button>`}</span></li>`;
   const list = off.sort(byName).map((p) => li(p, false)).concat(off.length ? [`<li class="hd"><b>On the map (${on.length})</b></li>`] : [], on.sort(byName).slice(0, 300).map((p) => li(p, true)));
   $("noLoc").innerHTML = list.join("") + (on.length > 300 ? `<li style="color:var(--mute)">Showing 300 of ${on.length}. <a href="#table">See all in Contacts</a></li>` : "");
-  $("legend").innerHTML = TIERS.map((t) => tierCell(t)).join("") + '<span class="tier"><i style="background:transparent;border:3px solid #dc2626"></i>Needs attention</span><span>Pins come from each contact&rsquo;s address. Click one to email, set a follow-up, or open them in Contacts.</span>';
+  $("legend").innerHTML = TIERS.map((t) => tierCell(t)).join("") + '<span class="tier"><i style="background:transparent;border:3px solid #dc2626"></i>Needs attention</span><span class="tier"><i style="background:#b9c4d0;border:2.5px solid #0f766e"></i>Owns several buildings</span><span>Pins come from each contact&rsquo;s address. Click one to email, set a follow-up, or open them in Contacts.</span>';
 }
-function startPlacing(id) {
+function startPlacing(id, bid) {
   const p = S.p[id]; if (!p) return;
-  closeDrawer(); S.placing = id; $("map").classList.add("placing");
-  $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where <b>${esc(p.name)}</b> is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button>`;
+  closeDrawer(); S.placing = id; S.placingB = bid || null; $("map").classList.add("placing");
+  $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where ${S.placingB ? `<b>${esc(p.name)}</b>&rsquo;s building` : `<b>${esc(p.name)}</b>`} is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button>`;
   location.hash = "map";
 }
 
@@ -1320,7 +1415,9 @@ document.addEventListener("click", async (e) => {
   const ddel = e.target.closest("[data-ddel]"); if (ddel) { delDoc(ddel.dataset.ddel, ddel); return; }
   const tg = e.target.closest("[data-t-go]"); if (tg) { e.preventDefault(); S.tier = tg.dataset.tGo; location.hash = "table"; renderTable(); return; }
   const pl = e.target.closest("[data-place]"); if (pl) { startPlacing(pl.dataset.place); return; }
-  const fly = e.target.closest("[data-fly]"); if (fly) { const p = S.p[fly.dataset.fly]; if (p && map) { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 9)); layer.eachLayer((m) => { if (m._pid === p.id) m.openPopup(); }); } return; }
+  const fly = e.target.closest("[data-fly]"); if (fly) { const p = S.p[fly.dataset.fly]; if (p && map) { const ps = pinsOf(p); if (ps.length > 1) { map.fitBounds(L.latLngBounds(ps.map((b) => [b.lat, b.lng])).pad(0.4), { maxZoom: 12 }); } else if (ps.length) { map.setView([ps[0].lat, ps[0].lng], Math.max(map.getZoom(), 9)); layer.eachLayer((m) => { if (m._pid === p.id) m.openPopup(); }); } } return; }
+  const allb = e.target.closest("[data-allb]"); if (allb) { const ps = pinsOf(S.p[allb.dataset.allb] || {}); if (ps.length) { map.closePopup(); map.fitBounds(L.latLngBounds(ps.map((b) => [b.lat, b.lng])).pad(0.4), { maxZoom: 12 }); } return; }
+  const flyb = e.target.closest("[data-flyb]"); if (flyb) { const [pid, bid] = flyb.dataset.flyb.split("|"); const b = bldgsOf(S.p[pid] || {}).find((x) => x.id === bid); if (b) { closeDrawer(); location.hash = "map"; setTimeout(() => { map.setView([b.lat, b.lng], 13); layer.eachLayer((m) => { if (m._pid === pid && m._bid === bid) m.openPopup(); }); }, 120); } return; }
   const ec = e.target.closest("[data-editcall]");
   if (ec) {
     const c = S.c[ec.dataset.editcall], li = ec.closest("li"); if (!c || !li) return;
@@ -1335,6 +1432,7 @@ document.addEventListener("click", async (e) => {
   if (act === "addplain") { e.preventDefault(); S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing"); openDrawer(null); return; }
   if (act === "cancelplace") { S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing"); }
   if (act === "pin") startPlacing(S.open);
+  if (act === "tobldg") { e.preventDefault(); const sl = $("bldgSlot"); if (sl) { sl.scrollIntoView({ behavior: "smooth" }); const i = sl.querySelector("[name=addr]"); if (i) i.focus(); } }
   if (act === "del") {
     if (!delArmed) { delArmed = true; a.textContent = "Tap again to delete, with its calls"; setTimeout(() => delArmed = false, 4000); return; }
     delArmed = false; const id = S.open; closeDrawer();
