@@ -25,7 +25,7 @@ The app is static files hosted on GitHub Pages. Accounts and encrypted sync use 
 ## How the encryption works
 
 - Your password never leaves the browser. Supabase receives a separate login secret derived from it (PBKDF2-SHA-256, 200,000 rounds, salted with your email).
-- A random 256-bit data key encrypts every prospect, call, document and setting with AES-GCM before upload. Uploaded files are encrypted the same way before they go to storage.
+- A random 256-bit data key encrypts every contact, call, document and setting with AES-GCM before upload. Uploaded files are encrypted the same way before they go to storage.
 - That data key is stored only in wrapped form: once wrapped with a key derived from your password (PBKDF2, 600,000 rounds, random salt), and once with a key derived from your recovery code.
 - Forgot password: the email link proves who you are, and the recovery code unwraps your data key so it can be re-wrapped with a new password. Without the password or the recovery code, nobody can read the data. That includes you as the owner and Supabase.
 - "Keep me signed in on this computer" stores the data key in this browser's IndexedDB as a non-exportable key. Signing out removes it.
@@ -36,9 +36,9 @@ The add-in is in `outlook-addin/`. Its manifest already points at the GitHub Pag
 
 ## How big it can get
 
-The app has no built-in cap on prospects, calls or documents. Each record is stored separately, so the list can keep growing. The table shows 200 rows at a time with a **Show more** button, so it stays fast with tens of thousands of prospects. The limits that do exist come from where the data lives:
+The app has no built-in cap on contacts, calls or documents. Each record is stored separately, so the list can keep growing. The table shows 200 rows at a time with a **Show more** button, so it stays fast with tens of thousands of contacts. The limits that do exist come from where the data lives:
 
-- **Supabase free plan:** 500 MB database (roughly hundreds of thousands of prospects and calls), 1 GB of uploaded documents, 50 MB per file, 50,000 users a month. The project pauses after a week with no use.
+- **Supabase free plan:** 500 MB database (roughly hundreds of thousands of contacts and calls), 1 GB of uploaded documents, 50 MB per file, 50,000 users a month. The project pauses after a week with no use.
 - **Supabase Pro ($25/month):** 8 GB database, 100 GB of documents, no pausing. You can upgrade from the Supabase dashboard at any time, with no changes to the app.
 - **This computer only:** data is kept in the browser's IndexedDB, which can usually use a large share of free disk space.
 - The app checks for files up to 50 MB. To allow bigger files on Pro, raise `MAXFILE` in `index.html` and the `docs` bucket limit in `supabase-setup.sql`.

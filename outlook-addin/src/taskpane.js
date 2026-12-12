@@ -170,7 +170,7 @@
           start: { dateTime: start.toISOString().replace("Z", ""), timeZone: "UTC" },
           end: { dateTime: new Date(start.getTime() + 15 * 60000).toISOString().replace("Z", ""), timeZone: "UTC" },
           showAs: "free", isReminderOn: true, reminderMinutesBeforeStart: 0,
-          categories: ["Prospect follow-up"]
+          categories: ["Contact follow-up"]
         })
       });
       rec.e = ev.id;

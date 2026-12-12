@@ -121,11 +121,15 @@ td .sub{display:block;color:var(--mute);font-size:13px}
 .empty h2{color:var(--ink);font-size:24px;margin-bottom:8px}
 .empty .bar{justify-content:center;margin-top:14px}
 #map{height:min(70vh,640px);border-radius:12px;border:1px solid var(--line)}
+#map.placing,#map.placing .leaflet-interactive{cursor:crosshair}
+tr.sel td{background:#e6fbfb}
 .leaflet-container{background:var(--water);font:inherit}
 path.land{fill:var(--land);stroke:var(--border)}
 .leaflet-popup-content{margin:12px 14px;font-size:14px;min-width:200px}
 .leaflet-popup-content .acts{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
 .leaflet-popup-content .btn{min-height:34px;padding:4px 10px;font-size:13px}
+.leaflet-container .leaflet-popup-content a.btn.out{color:#fff}
+.leaflet-container .leaflet-popup-content a.btn{text-decoration:none}
 .leaflet-popup-content-wrapper,.leaflet-popup-tip{background:var(--bg);color:var(--ink)}
 .legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:10px;font-size:13px;color:var(--mute)}
 .mapgrid{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:16px}
@@ -133,6 +137,7 @@ path.land{fill:var(--land);stroke:var(--border)}
 .side ul{list-style:none;margin:0;padding:0;max-height:560px;overflow:auto}
 .side li{padding:8px 0;border-bottom:1px solid var(--line);font-size:14px;display:flex;justify-content:space-between;gap:8px;align-items:center}
 .side li button{min-height:34px;font-size:13px;padding:4px 10px}
+.side li.hd{border-bottom:0;padding-top:16px}
 @media(max-width:900px){.mapgrid{grid-template-columns:minmax(0,1fr)}}
 .calls{display:grid;grid-template-columns:360px minmax(0,1fr);gap:24px;align-items:start}
 @media(max-width:900px){.calls{grid-template-columns:minmax(0,1fr)}}
@@ -180,7 +185,7 @@ form .f span{font-weight:500}
   <div class="welcome" data-screen="welcome">
     <div class="wl">
       <div class="wm"><svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M7 11h10M4.5 14a7.5 7.5 0 0 0 15 0"/></svg> Anchorline</div>
-      <h1>Where should your prospects live?</h1>
+      <h1>Where should your contacts live?</h1>
       <p class="lead">Pick one to start. You can move everything to another option later.</p>
       <ol class="opts">
         <li>
@@ -261,7 +266,7 @@ form .f span{font-weight:500}
   <div class="top">
     <a class="logo" href="#table"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M7 11h10M4.5 14a7.5 7.5 0 0 0 15 0"/></svg></i>Anchorline</a>
     <nav id="tabs">
-      <a href="#table" data-v="table">Prospects</a>
+      <a href="#table" data-v="table">Contacts</a>
       <a href="#map" data-v="map">Map</a>
       <a href="#calls" data-v="calls">Calls</a>
       <a href="#docs" data-v="docs">Documents</a>
@@ -274,10 +279,10 @@ form .f span{font-weight:500}
 
   <section id="v-table" hidden>
     <div class="bar tools">
-      <input type="search" id="q" placeholder="Search prospects">
+      <input type="search" id="q" placeholder="Search contacts">
       <select id="fStage" aria-label="Stage"></select>
       <span class="colwrap"><button id="colBtn" aria-haspopup="true">Columns</button><div id="colMenu" class="menu" hidden></div></span>
-      <button class="pri" id="addBtn">+ Add prospect</button>
+      <button class="pri" id="addBtn">+ Add contact</button>
     </div>
     <p class="sumr" id="kpis"></p>
     <div class="bar chips" id="tierChips"></div>
@@ -287,6 +292,7 @@ form .f span{font-weight:500}
   </section>
 
   <section id="v-map" hidden>
+    <div class="bar" style="margin-bottom:10px"><button class="pri" id="mapAdd">+ Add contact on the map</button><a class="btn" href="#table">All contacts</a></div>
     <div id="placeNote" class="note warn" hidden></div>
     <div class="mapgrid">
       <div>
@@ -294,7 +300,7 @@ form .f span{font-weight:500}
         <div class="legend" id="legend"></div>
       </div>
       <div class="side">
-        <h3 id="noLocH">Not on the map</h3>
+        <h3 id="noLocH">Contacts</h3>
         <p class="sub" id="noLocP" style="font-size:13px;color:var(--mute);margin:0 0 6px">Add a ZIP or city and state (US), or place them by hand.</p>
         <ul id="noLoc"></ul>
       </div>
@@ -313,7 +319,7 @@ form .f span{font-weight:500}
           <select id="cOutcome" aria-label="Outcome"></select>
         </div>
         <ul class="log" id="callList"></ul>
-        <div id="callEmpty" class="empty" hidden><h2>No calls logged yet</h2>Calls you log here show up in the Prospects table and on each contact.</div>
+        <div id="callEmpty" class="empty" hidden><h2>No calls logged yet</h2>Calls you log here show up in the Contacts table and on each contact.</div>
       </div>
     </div>
   </section>
@@ -321,7 +327,7 @@ form .f span{font-weight:500}
   <section id="v-docs" hidden>
     <div class="bar tools"><input type="search" id="dq" placeholder="Search documents"></div>
     <div class="card"><ul class="docs" id="docList"></ul></div>
-    <div id="docEmpty" class="empty" hidden><h2>No documents yet</h2>Open a prospect and use its Documents tab to upload a file or write a new document.</div>
+    <div id="docEmpty" class="empty" hidden><h2>No documents yet</h2>Open a contact and use its Documents tab to upload a file or write a new document.</div>
   </section>
 
   <section id="v-account" class="set" hidden>
@@ -347,7 +353,7 @@ form .f span{font-weight:500}
       </div>
     </section>
     <section>
-      <h2>Import prospects</h2>
+      <h2>Import contacts</h2>
       <p>Paste or pick a CSV file. Outlook's contact export works as is (File, Open &amp; Export, Import/Export, Export to a file, Comma Separated Values). Columns it understands include Name, First Name, Last Name, E-mail Address, Company, Job Title, Business Phone, Mobile Phone, Business City, Business State, Business Postal Code, Tier, Stage and Notes. You can also paste the text from the Outlook add-in's <b>Copy for CRM</b> button.</p>
       <div class="bar"><input type="file" id="csvFile" accept=".csv,text/csv,.txt,.json" style="width:auto"></div>
       <textarea id="csvText" placeholder="Or paste CSV here" rows="6"></textarea>
@@ -355,21 +361,21 @@ form .f span{font-weight:500}
     </section>
     <section>
       <h2>Export</h2>
-      <p>Copies every prospect, with call counts and last call, as CSV you can paste into Excel.</p>
-      <div class="bar"><button id="copyCsv">Copy prospects as CSV</button><button id="copyCalls">Copy call log as CSV</button></div>
+      <p>Copies every contact, with call counts and last call, as CSV you can paste into Excel.</p>
+      <div class="bar"><button id="copyCsv">Copy contacts as CSV</button><button id="copyCalls">Copy call log as CSV</button></div>
     </section>
     <section>
       <h2>Sample data</h2>
-      <p>Load a few made-up prospects and calls to try things out, and remove them again in one click. Your own entries are never touched.</p>
-      <div class="bar"><button id="loadSample">Load sample prospects</button><button id="clearSample" class="danger">Remove sample prospects</button></div>
+      <p>Load a few made-up contacts and calls to try things out, and remove them again in one click. Your own entries are never touched.</p>
+      <div class="bar"><button id="loadSample">Load sample contacts</button><button id="clearSample" class="danger">Remove sample contacts</button></div>
     </section>
   </section>
 </main>
 
 </div>
 <div id="scrim" hidden></div>
-<aside id="drawer" aria-hidden="true" aria-label="Prospect details">
-  <div class="hd"><div><h2 id="dTitle">Prospect</h2><div class="sub" id="dSub"></div></div><button id="dClose" class="x" aria-label="Close">✕</button></div>
+<aside id="drawer" aria-hidden="true" aria-label="Contact details">
+  <div class="hd"><div><h2 id="dTitle">Contact</h2><div class="sub" id="dSub"></div></div><button id="dClose" class="x" aria-label="Close">✕</button></div>
   <div class="bd" id="dBody"></div>
 </aside>
 
@@ -693,13 +699,47 @@ async function geocode(p) {
   return p;
 }
 
+function geoTxt(p) {
+  if (p.lat == null) return (p.zip || p.city) ? "Couldn't place this address on the map yet." : "Add an address to put them on the map.";
+  return p.pinned ? "Pinned at an exact spot on the map." : `On the map at ${[p.city, p.state, p.zip].filter(Boolean).join(", ")}.`;
+}
+/* "123 Main St, Boston, MA 02110" -> city, state, zip. Works offline. */
+function parseAddress(raw) {
+  const out = {}; let s = String(raw || "").trim().replace(/,?\s*(USA|United States( of America)?)$/i, "");
+  if (!s) return out;
+  const z = s.match(/\b(\d{5})(?:-\d{4})?\s*$/); if (z) { out.zip = z[1]; s = s.slice(0, z.index).trim().replace(/,$/, ""); }
+  const names = Object.keys(STATES).sort((a, b) => b.length - a.length).join("|");
+  const st = s.match(new RegExp(`(?:,|\\s)\\s*(${names}|[A-Za-z]{2})\\.?$`, "i"));
+  if (st && (STATES[st[1].toUpperCase()] || Object.values(STATES).includes(st[1].toUpperCase()))) {
+    out.state = STATES[st[1].toUpperCase()] || st[1].toUpperCase(); s = s.slice(0, st.index).trim().replace(/,$/, "");
+    const parts = s.split(",").map((x) => x.trim()).filter(Boolean);
+    if (parts.length > 1 || (parts.length === 1 && !/\d/.test(parts[0]))) out.city = parts[parts.length - 1];
+  }
+  return out;
+}
+/* Exact street location, only when asked: sends just this address to OpenStreetMap. */
+async function exactSpot(q) {
+  const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" }, referrerPolicy: "no-referrer" });
+  const j = await r.json();
+  return j && j[0] ? { lat: +(+j[0].lat).toFixed(5), lng: +(+j[0].lon).toFixed(5) } : null;
+}
+/* Nearest ZIP and town to a point on the map, from the bundled lists. */
+async function nearestPlace(lat, lng) {
+  const g = await loadGeo(); const k = Math.cos(lat * Math.PI / 180);
+  const near = (m) => { let best = null, bd = Infinity; for (const [key, v] of m) { const d = (v[0] - lat) ** 2 + ((v[1] - lng) * k) ** 2; if (d < bd) { bd = d; best = key; } } return [best, bd]; };
+  const [zip, zd] = near(g.zips), [cs, cd] = near(g.cities);
+  if (Math.min(zd, cd) > 1) return {};
+  const [city, state] = (cs || "|").split("|");
+  return { zip: zip || "", city: city ? city.toLowerCase().replace(/\b\w/g, (c) => c.toUpperCase()) : "", state: state || "" };
+}
+
 /* ---------- header numbers ---------- */
 function renderKpis() {
   const ps = Object.values(S.p), open = ps.filter((p) => p.stage !== "Won" && p.stage !== "Lost");
   const due = ps.filter((p) => isDue(p) || isStale(p)).length;
   const week = Object.values(S.c).filter((c) => daysSince(c.at) < 7).length;
   const pipe = open.reduce((s, p) => s + (+p.value || 0), 0);
-  $("kpis").innerHTML = `${ps.length} prospect${ps.length === 1 ? "" : "s"} · ${due ? `<a href="#" data-t-go="attention" class="hot">${due} need${due === 1 ? "s" : ""} attention</a>` : "0 need attention"} · ${week} call${week === 1 ? "" : "s"} this week · ${esc(money(pipe) || "$0")} open pipeline`;
+  $("kpis").innerHTML = `${ps.length} contact${ps.length === 1 ? "" : "s"} · ${due ? `<a href="#" data-t-go="attention" class="hot">${due} need${due === 1 ? "s" : ""} attention</a>` : "0 need attention"} · ${week} call${week === 1 ? "" : "s"} this week · ${esc(money(pipe) || "$0")} open pipeline`;
 }
 
 /* ---------- table ---------- */
@@ -757,13 +797,13 @@ function renderTable() {
   const cols = shownCols();
   $("tbl").querySelector("thead").innerHTML = "<tr>" + cols.map((c) => `<th data-k="${esc(c.k)}" class="${c.def.num ? "num" : ""}" aria-sort="${c.k === S.sort ? (S.dir > 0 ? "ascending" : "descending") : "none"}">${esc(c.def.l)}</th>`).join("") + "</tr>";
   const all = filtered(), rows = all.slice(0, S.limit);
-  $("tbl").querySelector("tbody").innerHTML = rows.map((p) => `<tr data-id="${esc(p.id)}">` + cols.map((c) => `<td data-l="${esc(c.def.l)}" class="${c.def.num ? "num " : ""}${c.def.cls ? c.def.cls(p) : ""}">${c.def.cell(p)}</td>`).join("") + "</tr>").join("");
+  $("tbl").querySelector("tbody").innerHTML = rows.map((p) => `<tr data-id="${esc(p.id)}"${S.open === p.id ? ' class="sel"' : ""}>` + cols.map((c) => `<td data-l="${esc(c.def.l)}" class="${c.def.num ? "num " : ""}${c.def.cls ? c.def.cls(p) : ""}">${c.def.cell(p)}</td>`).join("") + "</tr>").join("");
   const em = $("tblEmpty");
-  if (!S.loaded) { em.hidden = false; em.innerHTML = "<h2>Loading your prospects…</h2>"; }
+  if (!S.loaded) { em.hidden = false; em.innerHTML = "<h2>Loading your contacts…</h2>"; }
   else if (!Object.keys(S.p).length) {
     em.hidden = false;
-    em.innerHTML = `<h2>Start your prospect list</h2>Add people one at a time, import a CSV from Outlook, or try it with sample data first.<div class="bar"><button class="pri" data-act="add">Add prospect</button><a class="btn" href="#account">Import from Outlook</a><button data-act="sample">Load sample prospects</button></div>`;
-  } else if (!rows.length) { em.hidden = false; em.innerHTML = "No prospects match these filters."; }
+    em.innerHTML = `<h2>Start your contact list</h2>Add people one at a time, import a CSV from Outlook, or try it with sample data first.<div class="bar"><button class="pri" data-act="add">Add contact</button><a class="btn" href="#account">Import from Outlook</a><button data-act="sample">Load sample contacts</button></div>`;
+  } else if (!rows.length) { em.hidden = false; em.innerHTML = "No contacts match these filters."; }
   else em.hidden = true;
   $("tblWrap").hidden = !Object.keys(S.p).length;
   $("more").hidden = all.length <= rows.length;
@@ -795,7 +835,7 @@ function wireColMenu() {
     e.preventDefault(); const f = e.target.elements;
     const fd = { id: uid(), label: f.label.value.trim(), type: f.type.value };
     S.settings.fields = (S.settings.fields || []).concat(fd);
-    const list = allCols(); saveCols(list); toast(`Added "${fd.label}". Fill it in on each prospect.`);
+    const list = allCols(); saveCols(list); toast(`Added "${fd.label}". Fill it in on each contact.`);
   });
   m.addEventListener("dragstart", (e) => { const li = e.target.closest("li[data-k]"); if (li) { dragK = li.dataset.k; li.classList.add("drag"); } });
   m.addEventListener("dragover", (e) => { if (dragK) e.preventDefault(); });
@@ -902,17 +942,17 @@ function renderDocs() {
   $("docEmpty").hidden = ds.length > 0;
 }
 
-/* ---------- drawer: one prospect ---------- */
+/* ---------- drawer: one contact ---------- */
 const fld = (k, label, type = "text", attrs = "") => `<label class="f"><span>${label}</span><input name="${k}" type="${type}" ${attrs}></label>`;
-function openDrawer(id, tab) {
+function openDrawer(id, tab, pre) {
   const isNew = !id;
-  const p = isNew ? { id: uid(), name: "", tier: "", stage: "Lead", created: nowISO() } : S.p[id];
+  const p = isNew ? Object.assign({ id: uid(), name: "", tier: "", stage: "Lead", created: nowISO() }, pre || {}) : S.p[id];
   if (!p) return;
   if (S.open !== p.id) S.dtab = "details";
   if (tab) S.dtab = tab;
   if (isNew) S.dtab = "details";
   S.open = p.id;
-  $("dTitle").textContent = isNew ? "New prospect" : p.name;
+  $("dTitle").textContent = isNew ? "New contact" : p.name;
   $("dSub").textContent = isNew ? "" : [p.title, p.company].filter(Boolean).join(" · ");
   const calls = isNew ? [] : callsOf(p.id), docs = isNew ? [] : docsOf(p.id);
   const fields = S.settings.fields || [];
@@ -928,19 +968,19 @@ function openDrawer(id, tab) {
       ${fld("name", "Name", "text", "required")}
       <div class="row2">${fld("company", "Company")}${fld("title", "Job title")}</div>
       <div class="row2">${fld("email", "Email", "email")}${fld("phone", "Phone", "tel")}</div>
+      <label class="f"><span>Address</span><input name="address" placeholder="123 Main St, Boston, MA 02110" autocomplete="off"></label>
+      <div class="row3">${fld("city", "City")}${fld("state", "State")}${fld("zip", "ZIP")}</div>
+      <div class="sub" style="margin:-4px 0 10px" id="geoMsg"><span id="geoTxt">${esc(geoTxt(p))}</span> <button type="button" class="link" data-act="exact" title="Looks up only this address on OpenStreetMap to find the exact building">Find exact spot</button> · <button type="button" class="link" data-act="pin">${p.pinned ? "Move pin" : "Place by hand"}</button></div>
       <div class="row2">
         <label class="f"><span>Tier</span><select name="tier">${TIERS.map((t) => `<option value="${t}">${TL[t]}</option>`).join("")}</select></label>
         <label class="f"><span>Stage</span><select name="stage">${STAGES.map((s) => `<option>${s}</option>`).join("")}</select></label>
       </div>
       ${fld("value", "Deal value (USD)", "number", 'min="0" step="100"')}
       ${fields.map((f) => `<label class="f"><span>${esc(f.label)}</span><input name="f:${esc(f.id)}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "link" ? "url" : "text"}" ${f.type === "link" ? 'placeholder="https://"' : ""}></label>`).join("")}
-      ${fld("address", "Street address")}
-      <div class="row3">${fld("city", "City")}${fld("state", "State")}${fld("zip", "ZIP")}</div>
-      <div class="sub" style="margin:-4px 0 10px" id="geoMsg">${p.lat != null ? (p.pinned ? "Placed by hand on the map." : "On the map.") : "Not on the map yet."} <button type="button" class="link" data-act="pin">${p.pinned ? "Move pin" : "Place on map by hand"}</button></div>
       <div class="row2">${fld("followUp", "Next follow-up", "datetime-local")}${fld("followNote", "Follow-up note")}</div>
       <div class="bar">${[3, 7, 14, 30].map((d) => `<button type="button" class="chip" data-days="${d}">${d === 7 ? "1 week" : d === 14 ? "2 weeks" : d === 30 ? "1 month" : d + " days"}</button>`).join("")}<button type="button" class="chip" data-days="0">Clear</button></div>
       <label class="f"><span>Notes</span><textarea name="notes"></textarea></label>
-      <div class="bar"><button class="pri" type="submit">${isNew ? "Add prospect" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete prospect</button>'}</div>
+      <div class="bar"><button class="pri" type="submit">${isNew ? "Add contact" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete contact</button>'}</div>
     </form>
     ${isNew ? "" : `<section data-pane="calls" ${S.dtab === "calls" ? "" : "hidden"}>
       <form id="dCallForm" hidden></form>
@@ -958,9 +998,27 @@ function openDrawer(id, tab) {
     const moved = ["city", "state", "zip"].some((k) => (p[k] || "") !== next[k]);
     if (moved && next.pinned) delete next.pinned;
     if (moved || isNew) await geocode(next);
+    if (f._pin) Object.assign(next, f._pin, { pinned: true });
     await store.put("p", next);
-    toast((isNew ? "Prospect added" : "Saved") + (next.lat == null && (next.zip || next.city) ? ". Couldn't find that place, so place them on the map by hand." : ""));
+    toast((isNew ? "Contact added" : "Saved") + (next.lat == null && (next.zip || next.city) ? ". Couldn't find that place, so place them on the map by hand." : ""));
     openDrawer(next.id);
+  };
+  f.elements.address.addEventListener("change", async () => {
+    const a = parseAddress(f.elements.address.value);
+    for (const k of ["city", "state", "zip"]) if (a[k]) f.elements[k].value = a[k];
+    f._pin = null;
+    const t = await geocode({ city: f.elements.city.value, state: f.elements.state.value, zip: f.elements.zip.value });
+    $("geoTxt").textContent = t.lat != null ? `Pin goes at ${[f.elements.city.value, f.elements.state.value, f.elements.zip.value].filter(Boolean).join(", ")} when you save.` : "Add a city and state or a ZIP to put them on the map.";
+  });
+  f.querySelector('[data-act="exact"]').onclick = async () => {
+    const q = [f.elements.address.value, f.elements.city.value, f.elements.state.value, f.elements.zip.value].filter(Boolean).join(", ");
+    if (!q.trim()) { $("geoTxt").textContent = "Type an address first."; return; }
+    $("geoTxt").textContent = "Looking up the address…";
+    try {
+      const hit = await exactSpot(q);
+      if (!hit) { $("geoTxt").textContent = "Couldn't find that exact address. The pin will use the ZIP or city instead."; return; }
+      f._pin = hit; $("geoTxt").textContent = "Found the exact spot. Save to put the pin there.";
+    } catch (e) { $("geoTxt").textContent = "Couldn't reach the address lookup. The pin will use the ZIP or city instead."; }
   };
   f.querySelectorAll("[data-days]").forEach((b) => b.onclick = () => { f.elements.followUp.value = +b.dataset.days ? toLocal(nextMorning(+b.dataset.days)) : ""; });
   f.elements.followUp.oninput = f.elements.followNote.oninput = () => {
@@ -976,7 +1034,7 @@ function openDrawer(id, tab) {
   $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("scrim").hidden = false;
   if (isNew) f.elements.name.focus();
 }
-function closeDrawer() { S.open = null; $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").hidden = true; }
+function closeDrawer() { S.open = null; $("drawer").classList.remove("open"); $("drawer").setAttribute("aria-hidden", "true"); $("scrim").hidden = true; if (S.view === "table") renderTable(); }
 function toLocal(d) { const z = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}T${z(d.getHours())}:${z(d.getMinutes())}`; }
 
 function callItem(c) {
@@ -990,7 +1048,7 @@ function callItem(c) {
 /* ---------- call form (used on the Call log tab and in the drawer) ---------- */
 function callFormHTML(c, fixedPid) {
   const ps = Object.values(S.p).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  return `${fixedPid ? `<input type="hidden" name="pid" value="${esc(fixedPid)}">` : `<label class="f"><span>Who</span><select name="pid" required><option value="">Choose a prospect</option>${ps.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.company ? " · " + esc(p.company) : ""}</option>`).join("")}</select></label>`}
+  return `${fixedPid ? `<input type="hidden" name="pid" value="${esc(fixedPid)}">` : `<label class="f"><span>Who</span><select name="pid" required><option value="">Choose a contact</option>${ps.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}${p.company ? " · " + esc(p.company) : ""}</option>`).join("")}</select></label>`}
     <div class="row2"><label class="f"><span>When</span><input name="at" type="datetime-local" required></label>
       <label class="f"><span>Direction</span><select name="dir"><option value="out">Outgoing</option><option value="in">Incoming</option></select></label></div>
     <div class="row2"><label class="f"><span>Outcome</span><select name="outcome">${OUTCOMES.map((o) => `<option>${o}</option>`).join("")}</select></label>
@@ -1060,7 +1118,13 @@ async function initMap() {
   layer = L.layerGroup().addTo(map);
   map.on("click", async (e) => {
     if (!S.placing) return;
-    const p = S.p[S.placing]; S.placing = null; $("placeNote").hidden = true;
+    const lat = +e.latlng.lat.toFixed(4), lng = +e.latlng.lng.toFixed(4);
+    if (S.placing === "new") {
+      S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing");
+      openDrawer(null, null, Object.assign({ lat, lng, pinned: true }, await nearestPlace(lat, lng)));
+      return;
+    }
+    const p = S.p[S.placing]; S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing");
     if (!p) return;
     await store.put("p", Object.assign({}, p, { lat: +e.latlng.lat.toFixed(4), lng: +e.latlng.lng.toFixed(4), pinned: true, updated: nowISO() }));
     toast(p.name + " placed on the map");
@@ -1088,24 +1152,27 @@ function renderMap() {
     const lc = lastCall(p);
     const m = L.circleMarker([p.lat, p.lng], { radius: p.tier === "platinum" ? 10 : p.tier === "gold" ? 9 : 7, color: isDue(p) || isStale(p) ? "#dc2626" : "#ffffff", weight: isDue(p) || isStale(p) ? 3 : 1.5, fillColor: col, fillOpacity: 0.95 });
     const div = document.createElement("div");
-    div.innerHTML = `<b>${esc(p.name)}</b><br><span style="color:var(--mute)">${esc([p.company, place(p)].filter(Boolean).join(" · "))}</span>
+    div.innerHTML = `<a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a><br><span style="color:var(--mute)">${esc([p.company, place(p)].filter(Boolean).join(" · "))}</span>
       <div style="margin-top:4px">${tierCell(p.tier)} · ${esc(p.stage || "Lead")}</div>
       <div style="font-size:13px;margin-top:4px">Last contact: ${esc(agoTxt(lastContact(p)))}${lc ? "<br>Last call: " + esc(lc.outcome) + ", " + esc(fmtD(lc.at)) : ""}${p.followUp ? `<br><span class="${isDue(p) ? "late" : ""}">Follow up ${esc(fmtD(p.followUp))}</span>` : ""}</div>
       <div class="acts">${p.email ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(mailLink(p))}">Email in Outlook</a>` : ""}
       <a class="btn out" target="_blank" rel="noopener" href="${esc(calLink(p, p.followUp, p.followNote))}">Follow-up</a>
-      <button data-open="${esc(p.id)}">Open</button></div>`;
-    m.bindPopup(div); m.bindTooltip(p.name);
+      <button data-open="${esc(p.id)}" data-go="table">Open in Contacts</button></div>`;
+    m._pid = p.id; m.bindPopup(div); m.bindTooltip(p.name);
     layer.addLayer(m);
   }
   if (on.length && !map._fitted) { map.fitBounds(L.latLngBounds(on.map((p) => [p.lat, p.lng])).pad(0.3), { maxZoom: 8 }); map._fitted = true; }
-  $("noLocH").textContent = off.length ? `Not on the map (${off.length})` : "Everyone is on the map";
+  $("noLocH").textContent = off.length ? `Not on the map yet (${off.length})` : `Contacts (${ps.length})`;
   $("noLocP").hidden = !off.length;
-  $("noLoc").innerHTML = off.sort((a, b) => (a.name || "").localeCompare(b.name || "")).map((p) => `<li><span>${esc(p.name)}<span class="sub" style="display:block;color:var(--mute);font-size:12px">${esc(p.company || "")}</span></span><span style="display:flex;gap:4px"><button data-place="${esc(p.id)}">Place</button><button data-open="${esc(p.id)}">Edit</button></span></li>`).join("");
-  $("legend").innerHTML = TIERS.map((t) => tierCell(t)).join("") + '<span class="tier"><i style="background:transparent;border:3px solid #dc2626"></i>Needs attention</span><span>Click a pin to email or set a follow-up in Outlook.</span>';
+  const byName = (a, b) => (a.name || "").localeCompare(b.name || "");
+  const li = (p, onMap) => `<li><span><a href="#table" data-open="${esc(p.id)}" data-go="table">${esc(p.name)}</a><span class="sub" style="display:block;color:var(--mute);font-size:12px">${esc([p.company, place(p)].filter(Boolean).join(" · "))}</span></span><span style="display:flex;gap:4px">${onMap ? `<button data-fly="${esc(p.id)}">Show</button>` : `<button data-place="${esc(p.id)}">Place</button>`}</span></li>`;
+  const list = off.sort(byName).map((p) => li(p, false)).concat(off.length ? [`<li class="hd"><b>On the map (${on.length})</b></li>`] : [], on.sort(byName).slice(0, 300).map((p) => li(p, true)));
+  $("noLoc").innerHTML = list.join("") + (on.length > 300 ? `<li style="color:var(--mute)">Showing 300 of ${on.length}. <a href="#table">See all in Contacts</a></li>` : "");
+  $("legend").innerHTML = TIERS.map((t) => tierCell(t)).join("") + '<span class="tier"><i style="background:transparent;border:3px solid #dc2626"></i>Needs attention</span><span>Pins come from each contact&rsquo;s address. Click one to email, set a follow-up, or open them in Contacts.</span>';
 }
 function startPlacing(id) {
   const p = S.p[id]; if (!p) return;
-  closeDrawer(); S.placing = id;
+  closeDrawer(); S.placing = id; $("map").classList.add("placing");
   $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where <b>${esc(p.name)}</b> is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button>`;
   location.hash = "map";
 }
@@ -1114,8 +1181,8 @@ function startPlacing(id) {
 function renderAccount() {
   const cloud = mode === "cloud";
   $("acctText").innerHTML = cloud
-    ? `Signed in as <b>${esc(cloudUser && cloudUser.email)}</b>. Your prospects, calls and settings are encrypted on this computer with your password before they're uploaded, so the server only holds scrambled data that nobody else can read.`
-    : `<b>This computer only.</b> Your ${Object.keys(S.p).length} prospects and ${Object.keys(S.c).length} calls are saved in this browser. Nothing is sent anywhere. Clearing your browser data erases them, so export a backup now and then.`;
+    ? `Signed in as <b>${esc(cloudUser && cloudUser.email)}</b>. Your contacts, calls and settings are encrypted on this computer with your password before they're uploaded, so the server only holds scrambled data that nobody else can read.`
+    : `<b>This computer only.</b> Your ${Object.keys(S.p).length} contacts and ${Object.keys(S.c).length} calls are saved in this browser. Nothing is sent anywhere. Clearing your browser data erases them, so export a backup now and then.`;
   $("acctUpgrade").hidden = cloud || !HAS_CLOUD;
   $("acctPw").hidden = !cloud;
   $("signOutBtn").textContent = cloud ? "Sign out" : "Switch to an account";
@@ -1177,7 +1244,7 @@ async function importText(text) {
     old ? updated++ : added++;
     if (r.email) byEmail.set(r.email, p);
   }
-  return `Imported ${added} new and updated ${updated} existing prospect${added + updated === 1 ? "" : "s"}.`;
+  return `Imported ${added} new and updated ${updated} existing contact${added + updated === 1 ? "" : "s"}.`;
 }
 const csvCell = (v) => /[",\n]/.test(String(v ?? "")) ? '"' + String(v).replace(/"/g, '""') + '"' : String(v ?? "");
 async function copy(text, what) { try { await navigator.clipboard.writeText(text); toast(what + " copied. Paste into Excel or a sheet."); } catch (e) { toast("Your browser blocked copying."); } }
@@ -1236,6 +1303,7 @@ $("fStage").onchange = (e) => { S.stage = e.target.value; S.limit = 200; renderT
 $("cq").oninput = (e) => { S.cq = e.target.value; renderCalls(); };
 $("cOutcome").onchange = (e) => { S.co = e.target.value; renderCalls(); };
 $("addBtn").onclick = () => openDrawer(null);
+$("mapAdd").onclick = () => { closeDrawer(); S.placing = "new"; $("map").classList.add("placing"); $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where the new contact is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button> <span style="color:var(--mute)">Or <a href="#" data-act="addplain">add them with an address instead</a>.</span>`; };
 $("tierChips").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { S.tier = b.dataset.t; renderTable(); } };
 $("tbl").querySelector("thead").onclick = (e) => { const th = e.target.closest("th"); if (!th) return; if (S.sort === th.dataset.k) S.dir *= -1; else { S.sort = th.dataset.k; const c = allCols().find((x) => x.k === th.dataset.k); S.dir = c && c.def.asc ? 1 : -1; } renderTable(); };
 $("dq").oninput = (e) => { S.dq = e.target.value; renderDocs(); };
@@ -1245,13 +1313,14 @@ $("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.open) closeDrawer(); });
 let delArmed = false;
 document.addEventListener("click", async (e) => {
-  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); openDrawer(o.dataset.open, o.dataset.tab); return; }
+  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); if (o.dataset.go && S.view !== o.dataset.go) { S.open = o.dataset.open; location.hash = o.dataset.go; } openDrawer(o.dataset.open, o.dataset.tab); return; }
   const dt = e.target.closest("[data-dtab]"); if (dt) { openDrawer(S.open, dt.dataset.dtab); return; }
   const dop = e.target.closest("[data-dopen]"); if (dop) { openDoc(dop.dataset.dopen); return; }
   const ddl = e.target.closest("[data-ddl]"); if (ddl) { openDoc(ddl.dataset.ddl, true); return; }
   const ddel = e.target.closest("[data-ddel]"); if (ddel) { delDoc(ddel.dataset.ddel, ddel); return; }
   const tg = e.target.closest("[data-t-go]"); if (tg) { e.preventDefault(); S.tier = tg.dataset.tGo; location.hash = "table"; renderTable(); return; }
   const pl = e.target.closest("[data-place]"); if (pl) { startPlacing(pl.dataset.place); return; }
+  const fly = e.target.closest("[data-fly]"); if (fly) { const p = S.p[fly.dataset.fly]; if (p && map) { map.setView([p.lat, p.lng], Math.max(map.getZoom(), 9)); layer.eachLayer((m) => { if (m._pid === p.id) m.openPopup(); }); } return; }
   const ec = e.target.closest("[data-editcall]");
   if (ec) {
     const c = S.c[ec.dataset.editcall], li = ec.closest("li"); if (!c || !li) return;
@@ -1263,14 +1332,15 @@ document.addEventListener("click", async (e) => {
   const act = a.dataset.act;
   if (act === "add") openDrawer(null);
   if (act === "sample") $("loadSample").click();
-  if (act === "cancelplace") { S.placing = null; $("placeNote").hidden = true; }
+  if (act === "addplain") { e.preventDefault(); S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing"); openDrawer(null); return; }
+  if (act === "cancelplace") { S.placing = null; $("placeNote").hidden = true; $("map").classList.remove("placing"); }
   if (act === "pin") startPlacing(S.open);
   if (act === "del") {
     if (!delArmed) { delArmed = true; a.textContent = "Tap again to delete, with its calls"; setTimeout(() => delArmed = false, 4000); return; }
     delArmed = false; const id = S.open; closeDrawer();
     for (const c of callsOf(id)) await store.del("c", c.id);
     for (const d of docsOf(id)) { if (d.type === "file") await blobs.del(d); await store.del("d", d.id); }
-    await store.del("p", id); toast("Prospect deleted");
+    await store.del("p", id); toast("Contact deleted");
   }
   if (act === "newnote") noteEditor(S.open, null);
   if (act === "logcall") {
@@ -1290,22 +1360,22 @@ $("importBtn").onclick = async () => {
 $("copyCsv").onclick = () => {
   const cols = ["name", "company", "title", "email", "phone", "tier", "stage", "value", "address", "city", "state", "zip", "followUp", "followNote", "notes"];
   const rows = Object.values(S.p).map((p) => { const lc = lastCall(p); return [...cols.map((k) => k === "tier" ? TL[p.tier || ""] : p[k]), callsOf(p.id).length, lc ? lc.at : "", lc ? lc.outcome : "", lastContact(p) || ""]; });
-  copy([[...cols, "calls", "lastCall", "lastCallOutcome", "lastContact"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Prospects");
+  copy([[...cols, "calls", "lastCall", "lastCallOutcome", "lastContact"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Contacts");
 };
 $("copyCalls").onclick = () => {
   const rows = Object.values(S.c).sort((a, b) => b.at.localeCompare(a.at)).map((c) => [c.at, (S.p[c.pid] || {}).name, (S.p[c.pid] || {}).company, c.dir === "in" ? "Incoming" : "Outgoing", c.outcome, c.mins, c.notes, c.next]);
-  copy([["when", "prospect", "company", "direction", "outcome", "minutes", "notes", "nextStep"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Call log");
+  copy([["when", "contact", "company", "direction", "outcome", "minutes", "notes", "nextStep"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Call log");
 };
 $("loadSample").onclick = async () => {
   const { ps, cs } = sampleData();
   for (const p of ps) { await geocode(p); await store.put("p", p); }
   for (const c of cs) await store.put("c", c);
-  toast("Sample prospects loaded"); location.hash = "table";
+  toast("Sample contacts loaded"); location.hash = "table";
 };
 $("clearSample").onclick = async () => {
   for (const c of Object.values(S.c).filter((c) => c.sample)) await store.del("c", c.id);
   for (const p of Object.values(S.p).filter((p) => p.sample)) await store.del("p", p.id);
-  toast("Sample prospects removed");
+  toast("Sample contacts removed");
 };
 if (IN_APP) document.addEventListener("click", (e) => {
   const a = e.target.closest("a[href]"); if (!a) return;
@@ -1328,12 +1398,12 @@ $("restoreFile").onchange = async (e) => {
   const f = e.target.files[0]; if (!f) return;
   try {
     const j = JSON.parse(await f.text());
-    if (j.app !== "prospect-crm") throw new Error("That isn't a Anchorline backup.");
+    if (j.app !== "prospect-crm") throw new Error("That isn't an Anchorline backup.");
     for (const v of Object.values(j.p || {})) await store.put("p", v);
     for (const v of Object.values(j.c || {})) await store.put("c", v);
     for (const v of Object.values(j.d || {})) { if (v.type === "file" && j.files && j.files[v.id]) await blobs.put(v, unb64(j.files[v.id])); await store.put("d", v); }
     if (j.settings) { S.settings = Object.assign({ outlook: "work" }, j.settings); await store.saveSettings(); }
-    toast(`Restored ${Object.keys(j.p || {}).length} prospects and ${Object.keys(j.c || {}).length} calls`);
+    toast(`Restored ${Object.keys(j.p || {}).length} contacts and ${Object.keys(j.c || {}).length} calls`);
   } catch (err) { toast("Couldn't restore: " + (err.message || err)); }
   e.target.value = "";
 };

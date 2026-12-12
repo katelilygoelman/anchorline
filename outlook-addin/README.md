@@ -1,4 +1,4 @@
-# Prospect Tracker for Outlook
+# Contact Tracker for Outlook
 
 An Outlook add-in (works in new Outlook, Outlook on the web, and classic Outlook) that:
 
@@ -12,13 +12,13 @@ Tiers and follow-ups are stored in your mailbox's add-in settings, so they follo
 
 ## Anchorline
 
-This add-in works alongside [Anchorline](https://katelilygoelman.github.io/anchorline/), the full CRM in this repository's root: prospect table, map, call log and Outlook buttons, with no IT install.
+This add-in works alongside [Anchorline](https://katelilygoelman.github.io/anchorline/), the full CRM in this repository's root: contact table, map, call log and Outlook buttons, with no IT install.
 
 To move contacts from the add-in into Anchorline: click **Copy for Anchorline** in the panel, then in Anchorline open **Account & data**, paste, and press **Import**. **Open Anchorline** in the panel uses `crmUrl` in `src/config.js`.
 
 ## Files
 
-- `manifest.xml` tells Outlook where the add-in lives and adds a **Prospect Tracker** button to the ribbon.
+- `manifest.xml` tells Outlook where the add-in lives and adds a **Contact Tracker** button to the ribbon.
 - `src/taskpane.html`, `taskpane.css`, `taskpane.js` are the side panel.
 - `src/config.js` holds your settings (client ID, thresholds, how far back to scan).
 - `assets/` holds the icons.
@@ -38,7 +38,7 @@ In this repository `manifest.xml` already points at https://katelilygoelman.gith
 ### 2. Register the app (so it can read your mail and calendar)
 
 1. Go to the Microsoft Entra admin center, **App registrations**, **New registration** (https://entra.microsoft.com).
-2. Name: Prospect Tracker. Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**.
+2. Name: Contact Tracker. Supported account types: **Accounts in any organizational directory and personal Microsoft accounts**.
 3. Redirect URI: platform **Single-page application (SPA)**, value `brk-multihub://<your-host>` (for example `brk-multihub://yourname.github.io`). Add a second SPA redirect of your full task pane URL, e.g. `https://yourname.github.io/prospect-tracker/src/taskpane.html`, as a fallback for older Outlook builds.
 4. **API permissions**, Microsoft Graph, delegated: `User.Read`, `Mail.ReadBasic`, `Calendars.ReadWrite`. (On a work account your IT admin may need to grant consent.)
 5. Copy the **Application (client) ID** into `clientId` in `src/config.js`, and push.
@@ -50,7 +50,7 @@ In this repository `manifest.xml` already points at https://katelilygoelman.gith
 - **New Outlook / Outlook on the web:** go to https://aka.ms/olksideload, choose **My add-ins**, **Add a custom add-in**, **Add from file**, and pick `manifest.xml`.
 - **Classic Outlook:** **Get Add-ins**, **My add-ins**, **Add a custom add-in**, **Add from file**.
 
-Open any email and click **Prospect Tracker** in the ribbon. The first time, it asks you to sign in and approve access.
+Open any email and click **Contact Tracker** in the ribbon. The first time, it asks you to sign in and approve access.
 
 ## How ranking works
 
