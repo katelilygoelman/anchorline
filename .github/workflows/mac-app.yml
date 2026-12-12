@@ -31,14 +31,25 @@ jobs:
       - run: npx tauri icon app-icon.png
       - run: bash scripts/build-dist.sh
       - uses: tauri-apps/tauri-action@v0
+        with:
+          args: --target universal-apple-darwin
+      - name: Keep the .dmg as a build artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: Anchorline-mac
+          path: src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg
+      - name: Publish the .dmg for the Download for Mac button
+        run: |
+          set -e
+          dmg=$(ls src-tauri/target/universal-apple-darwin/release/bundle/dmg/*.dmg | head -1)
+          mkdir -p /tmp/dl && cp "$dmg" /tmp/dl/Anchorline.dmg
+          cd /tmp/dl
+          printf '%s\n' "Anchorline for Mac, built from ${GITHUB_SHA}." "Open Anchorline.dmg and drag Anchorline into Applications." "The first time, right-click Anchorline in Applications and choose Open (the app isn't signed with an Apple developer certificate yet)." > README.md
+          git init -q -b mac-download
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add Anchorline.dmg README.md
+          git commit -qm "Anchorline for Mac (${GITHUB_SHA::7})"
+          git push -f "https://x-access-token:${GITHUB_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" mac-download
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        with:
-          tagName: mac-v__VERSION__
-          releaseName: Anchorline for Mac __VERSION__
-          releaseBody: |
-            Download the .dmg below, open it, and drag Anchorline into Applications.
-            The first time, right-click Anchorline in Applications and choose Open (the app isn't signed with an Apple developer certificate yet).
-          releaseDraft: false
-          prerelease: false
-          args: --target universal-apple-darwin
