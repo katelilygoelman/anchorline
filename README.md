@@ -1,6 +1,5 @@
 # Anchorline
-
-A small sales CRM: a prospect table with columns you choose and custom fields, documents on each contact (upload or write), a map of prospects, a call log that feeds the table, and buttons that open Outlook emails and calendar follow-ups. Use it without an account (data stays in your browser), or create an account so your data syncs, end-to-end encrypted.
+CRM: a prospect table with columns you choose and custom fields, documents on each contact (upload or write), a map of prospects, a call log that feeds the table, and buttons that open Outlook emails and calendar follow-ups. Use it without an account (data stays in your browser), or create an account so your data syncs, end-to-end encrypted.
 
 - App: https://katelilygoelman.github.io/anchorline/
 - Setup (GitHub Pages, Supabase backend, encryption details): [SETUP.md](SETUP.md)
