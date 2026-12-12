@@ -123,6 +123,27 @@ td .sub{display:block;color:var(--mute);font-size:13px}
 #map{height:min(70vh,640px);border-radius:12px;border:1px solid var(--line)}
 #map.placing,#map.placing .leaflet-interactive{cursor:crosshair}
 tr.sel td{background:#e6fbfb}
+.notes{display:block;max-width:280px;white-space:normal;font-size:13px;color:var(--mute)}
+.outgrid{display:grid;grid-template-columns:minmax(0,1fr) 360px;gap:16px;align-items:start}
+.outgrid .card{margin-bottom:16px}
+.outgrid .sub,.queue .sub,.seqs .sub,.pick .sub{color:var(--mute);font-size:13px}
+@media(max-width:900px){.outgrid{grid-template-columns:minmax(0,1fr)}}
+.queue,.seqs,.pick{list-style:none;margin:10px 0;padding:0}
+.queue>li{padding:10px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:minmax(0,1fr) auto;gap:8px;align-items:center}
+.queue .subj{font-size:14px;margin-top:2px}
+.queue .prev{grid-column:1/-1}
+.queue .bar{margin:0}
+.seqs li{display:flex;justify-content:space-between;gap:8px;align-items:center;padding:8px 0;border-bottom:1px solid var(--line)}
+.seqs li .sub{display:block}
+.pick{max-height:320px;overflow:auto;border:1px solid var(--line);border-radius:10px;padding:4px 10px;background:var(--bg)}
+.pick li{padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.pick li:last-child{border-bottom:0}
+.chk{display:flex;gap:8px;align-items:center;cursor:pointer}
+.chk input{width:18px;height:18px}
+fieldset.step{border:1px solid var(--line);border-radius:12px;padding:10px 14px 12px;margin:0 0 12px;background:var(--bg)}
+fieldset.step legend{font-weight:600;padding:0 6px}
+.f.inl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.f.inl input{width:80px}
 .bldgs{border-top:1px solid var(--line);margin:6px 0 14px;padding-top:12px}
 .bldgs .bh{display:flex;flex-direction:column;gap:2px;margin-bottom:6px}
 .bldgs .sub{color:var(--mute);font-size:12px}
@@ -278,6 +299,7 @@ form .f span{font-weight:500}
       <a href="#map" data-v="map">Map</a>
       <a href="#calls" data-v="calls">Calls</a>
       <a href="#docs" data-v="docs">Documents</a>
+      <a href="#outreach" data-v="outreach">Outreach</a>
     </nav>
     <a class="me" href="#account" data-v="account" title="Account and data"><span id="who"></span><i aria-hidden="true">⚙</i></a>
   </div>
@@ -290,6 +312,7 @@ form .f span{font-weight:500}
       <input type="search" id="q" placeholder="Search contacts">
       <select id="fStage" aria-label="Stage"></select>
       <span class="colwrap"><button id="colBtn" aria-haspopup="true">Columns</button><div id="colMenu" class="menu" hidden></div></span>
+      <button id="emailThese" title="Email everyone shown in the table">Email these</button>
       <button class="pri" id="addBtn">+ Add contact</button>
     </div>
     <p class="sumr" id="kpis"></p>
@@ -337,6 +360,8 @@ form .f span{font-weight:500}
     <div class="card"><ul class="docs" id="docList"></ul></div>
     <div id="docEmpty" class="empty" hidden><h2>No documents yet</h2>Open a contact and use its Documents tab to upload a file or write a new document.</div>
   </section>
+
+  <section id="v-outreach" hidden><div id="outMain"></div></section>
 
   <section id="v-account" class="set" hidden>
     <section>
@@ -787,8 +812,7 @@ function renderKpis() {
   const ps = Object.values(S.p), open = ps.filter((p) => p.stage !== "Won" && p.stage !== "Lost");
   const due = ps.filter((p) => isDue(p) || isStale(p)).length;
   const week = Object.values(S.c).filter((c) => daysSince(c.at) < 7).length;
-  const pipe = open.reduce((s, p) => s + (+p.value || 0), 0);
-  $("kpis").innerHTML = `${ps.length} contact${ps.length === 1 ? "" : "s"} · ${due ? `<a href="#" data-t-go="attention" class="hot">${due} need${due === 1 ? "s" : ""} attention</a>` : "0 need attention"} · ${week} call${week === 1 ? "" : "s"} this week · ${esc(money(pipe) || "$0")} open pipeline`;
+  $("kpis").innerHTML = `${ps.length} contact${ps.length === 1 ? "" : "s"} · ${due ? `<a href="#" data-t-go="attention" class="hot">${due} need${due === 1 ? "s" : ""} attention</a>` : "0 need attention"} · ${week} call${week === 1 ? "" : "s"} this week`;
 }
 
 /* ---------- table ---------- */
@@ -807,7 +831,7 @@ const COLS = {
   docs: { l: "Documents", on: 0, num: 1, cell: (p) => docsOf(p.id).length || "", key: (p) => docsOf(p.id).length },
   last: { l: "Last contact", on: 1, cell: (p) => esc(agoTxt(lastContact(p))), cls: (p) => isStale(p) ? "late" : "", key: (p) => lastContact(p) || "" },
   follow: { l: "Follow-up", on: 1, cell: (p) => `${esc(fmtD(p.followUp))}<span class="sub">${esc(p.followNote)}</span>`, cls: (p) => isDue(p) ? "late" : "", key: (p) => p.followUp || "~", asc: 1 },
-  value: { l: "Value", on: 1, num: 1, cell: (p) => esc(money(p.value)), key: (p) => +p.value || 0 },
+  notes: { l: "Notes", on: 1, cell: (p) => { const n = String(p.notes || ""); return `<span class="notes">${esc(n.slice(0, 90))}${n.length > 90 ? "…" : ""}</span>`; }, key: (p) => (p.notes || "~").toLowerCase(), asc: 1 },
   created: { l: "Added", on: 0, cell: (p) => esc(fmtD(p.created)), key: (p) => p.created || "" }
 };
 const FTYPES = { text: "Text", number: "Number", date: "Date", link: "Link" };
@@ -1025,11 +1049,10 @@ function openDrawer(id, tab, pre) {
         <label class="f"><span>Tier</span><select name="tier">${TIERS.map((t) => `<option value="${t}">${TL[t]}</option>`).join("")}</select></label>
         <label class="f"><span>Stage</span><select name="stage">${STAGES.map((s) => `<option>${s}</option>`).join("")}</select></label>
       </div>
-      ${fld("value", "Deal value (USD)", "number", 'min="0" step="100"')}
+      <label class="f"><span>Notes</span><textarea name="notes" rows="4" placeholder="Anything worth remembering about them"></textarea></label>
       ${fields.map((f) => `<label class="f"><span>${esc(f.label)}</span><input name="f:${esc(f.id)}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "link" ? "url" : "text"}" ${f.type === "link" ? 'placeholder="https://"' : ""}></label>`).join("")}
       <div class="row2">${fld("followUp", "Next follow-up", "datetime-local")}${fld("followNote", "Follow-up note")}</div>
       <div class="bar">${[3, 7, 14, 30].map((d) => `<button type="button" class="chip" data-days="${d}">${d === 7 ? "1 week" : d === 14 ? "2 weeks" : d === 30 ? "1 month" : d + " days"}</button>`).join("")}<button type="button" class="chip" data-days="0">Clear</button></div>
-      <label class="f"><span>Notes</span><textarea name="notes"></textarea></label>
       ${isNew ? "" : '<p class="sub" style="margin:-4px 0 12px">More than one location? Add them under <a href="#" data-act="tobldg">Other addresses</a> below.</p>'}
       <div id="dupNote" class="note warn" hidden></div>
       <div class="bar"><button class="pri" type="submit">${isNew ? "Add contact" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete contact</button>'}</div>
@@ -1272,6 +1295,189 @@ function startPlacing(id, bid) {
   location.hash = "map";
 }
 
+/* ---------- outreach: sequences sent through your own Outlook ---------- */
+const MERGE = [["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["company", "Company"], ["title", "Job title"], ["city", "City"], ["state", "State"], ["my_name", "Your name"]];
+const OUT = () => (S.settings.out = Object.assign({ seqs: [], me: "", ai: { key: "", on: false } }, S.settings.out || {}));
+const seqById = (id) => OUT().seqs.find((q) => q.id === id);
+function mergeVals(p) {
+  const parts = String(p.name || "").trim().split(/\s+/);
+  const v = { first_name: parts[0] || "", last_name: parts.length > 1 ? parts[parts.length - 1] : "", name: p.name || "", company: p.company || "", title: p.title || "", city: p.city || "", state: p.state || "", my_name: OUT().me || "" };
+  for (const f of S.settings.fields || []) v[f.label.toLowerCase().replace(/[^a-z0-9]+/g, "_")] = (p.f || {})[f.id] || "";
+  return v;
+}
+const fillIn = (t, p) => { const v = mergeVals(p); return String(t || "").replace(/\{\s*([a-z0-9_]+)\s*\}/gi, (m, k) => k.toLowerCase() in v ? v[k.toLowerCase()] : m); };
+function draftFor(p) {
+  const q = p.seq && seqById(p.seq.id), st = q && q.steps[p.seq.step];
+  if (!st) return null;
+  return { subject: st.subject.trim() ? fillIn(st.subject, p) : p.seq.step ? "Re: " + fillIn(q.steps[0].subject, p) : "", body: p.seq.draft != null ? p.seq.draft : fillIn(st.body, p), n: p.seq.step + 1, of: q.steps.length, q };
+}
+function composeLink(p, subject, body) {
+  if (S.settings.outlook === "mailto") return "mailto:" + encodeURIComponent(p.email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  return olBase() + "/mail/deeplink/compose?to=" + encodeURIComponent(p.email) + "&subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+}
+const isDueSeq = (p) => p.seq && !p.seq.done && !p.seq.stopped && new Date(p.seq.due) <= new Date();
+async function markSent(p, subject) {
+  const q = seqById(p.seq.id), at = nowISO();
+  const seq = Object.assign({}, p.seq, { step: p.seq.step + 1, draft: null, last: at });
+  if (!q || seq.step >= q.steps.length) seq.done = true; else seq.due = nextMorning(+q.steps[seq.step].wait || 0).toISOString();
+  await store.put("p", Object.assign({}, p, { seq, lastEmail: at, emails: (p.emails || []).concat([{ at, subject, seq: p.seq.id }]).slice(-50), updated: at }));
+}
+async function enroll(ids, sid) {
+  const q = seqById(sid); let n = 0, skip = 0;
+  for (const id of ids) {
+    const p = S.p[id]; if (!p) continue;
+    if (!p.email) { skip++; continue; }
+    await store.put("p", Object.assign({}, p, { seq: { id: sid, step: 0, due: nowISO(), started: nowISO() }, updated: nowISO() })); n++;
+  }
+  toast(`${n} ${n === 1 ? "person" : "people"} added to "${q.name}"${skip ? `. ${skip} skipped with no email address` : ""}.`);
+}
+/* Optional AI rewrite, with a key you own. Sends only this one contact's details and the draft to Anthropic. */
+async function aiPersonalize(p, d) {
+  const ai = OUT().ai;
+  const facts = [["Name", p.name], ["Company", p.company], ["Job title", p.title], ["City", place(p)], ["Stage", p.stage], ["Notes", p.notes], ["Last call", (lastCall(p) || {}).notes]].filter((x) => x[1]).map((x) => x.join(": ")).join("\n");
+  const r = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-api-key": ai.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true", "anthropic-beta": "server-side-fallback-2026-07-01" },
+    body: JSON.stringify({
+      model: "claude-opus-5-5", max_tokens: 2000, output_config: { effort: "low" }, fallbacks: "default",
+      system: "You personalize sales and outreach emails. Rewrite the draft so it reads as written for this one person, using only the facts given. Keep the sender's meaning, offer, length and tone; never invent facts, numbers or shared history. Reply with the email body only: no subject line, no notes.",
+      messages: [{ role: "user", content: `About the recipient:\n${facts || "(no details)"}\n\nDraft:\n${d.body}` }]
+    })
+  });
+  const j = await r.json();
+  if (!r.ok) throw new Error((j.error && j.error.message) || "HTTP " + r.status);
+  if (j.stop_reason === "refusal") throw new Error("The AI declined to rewrite this one.");
+  return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+}
+function seqEditor(q) {
+  const chips = MERGE.concat((S.settings.fields || []).map((f) => [f.label.toLowerCase().replace(/[^a-z0-9]+/g, "_"), f.label])).map(([k, l]) => `<button type="button" class="chip" data-merge="{${k}}" title="Insert {${k}}">${esc(l)}</button>`).join("");
+  return `<form id="seqForm" class="card">
+    <label class="f"><span>Sequence name</span><input name="name" required value="${esc(q.name || "")}" placeholder="e.g. New owners, spring"></label>
+    <p class="sub" style="margin:0 0 6px">Click a field to drop it in where your cursor is. It fills in for each person.</p>
+    <div class="chips" style="margin-bottom:12px">${chips}</div>
+    ${q.steps.map((st, i) => `<fieldset class="step" data-i="${i}"><legend>${i === 0 ? "First email" : `Follow-up ${i}`}</legend>
+      ${i ? `<label class="f inl"><span>Send</span><input name="wait" type="number" min="0" max="365" value="${esc(st.wait || 3)}"><span>days after the last one, if they haven&rsquo;t replied</span></label>` : ""}
+      <label class="f"><span>Subject</span><input name="subject" value="${esc(st.subject || "")}" placeholder="${i ? "Leave blank to use Re: and the first subject" : "Quick question, {first_name}"}"></label>
+      <label class="f"><span>Message</span><textarea name="body" rows="7" placeholder="Hi {first_name},">${esc(st.body || "")}</textarea></label>
+      ${i ? `<button type="button" class="link danger" data-delstep="${i}">Remove this follow-up</button>` : ""}</fieldset>`).join("")}
+    <div class="bar"><button type="button" data-act="addstep">+ Add follow-up</button><span style="flex:1"></span>${q.id ? '<button type="button" class="danger" data-act="delseq">Delete</button>' : ""}<button type="button" data-act="cancelseq">Cancel</button><button class="pri" type="submit">Save sequence</button></div>
+  </form>`;
+}
+function readSeqForm() {
+  const f = $("seqForm"), q = S.editSeq;
+  q.name = f.elements.name.value.trim();
+  f.querySelectorAll("fieldset.step").forEach((fs) => { const st = q.steps[+fs.dataset.i]; st.subject = fs.querySelector("[name=subject]").value; st.body = fs.querySelector("[name=body]").value; const w = fs.querySelector("[name=wait]"); if (w) st.wait = +w.value || 0; });
+}
+function renderOutreach() {
+  const o = OUT(), ps = Object.values(S.p), due = ps.filter(isDueSeq).sort((a, b) => a.seq.due.localeCompare(b.seq.due));
+  const active = ps.filter((p) => p.seq && !p.seq.done && !p.seq.stopped);
+  if (S.editSeq) { $("outMain").innerHTML = seqEditor(S.editSeq); wireSeqForm(); return; }
+  const pick = S.outSel ? [...S.outSel].filter((id) => S.p[id]) : [];
+  $("outMain").innerHTML = `
+  <div class="outgrid">
+    <div>
+      <div class="card">
+        <h2>Ready to send${due.length ? ` (${due.length})` : ""}</h2>
+        ${due.length ? `<p class="sub">Each one opens in your Outlook with the message filled in. Check it, press Send there, and it&rsquo;s logged here.</p>
+          <div class="bar"><button class="pri" data-act="sendnext">Open next in Outlook</button><button data-act="mergecsv">Mail merge file (${due.length})</button></div>
+          <ul class="queue">${due.slice(0, 100).map((p) => { const d = draftFor(p); return d ? `<li data-qp="${esc(p.id)}"><div><a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a> <span class="sub">${esc(p.company || "")} · ${esc(d.q.name)}, email ${d.n} of ${d.of}</span><div class="subj">${esc(d.subject || "(no subject)")}</div></div>
+            <div class="bar"><button data-qv="${esc(p.id)}">Preview</button><a class="btn out" target="_blank" rel="noopener" data-qsend="${esc(p.id)}" href="${esc(composeLink(p, d.subject, d.body))}">Open in Outlook</a></div>
+            ${S.qOpen === p.id ? `<div class="prev"><label class="f"><span>To ${esc(p.email)} · ${esc(d.subject)}</span><textarea rows="9" data-qdraft="${esc(p.id)}">${esc(d.body)}</textarea></label>
+              <div class="bar">${o.ai.on && o.ai.key ? `<button data-qai="${esc(p.id)}">Personalize with AI</button>` : ""}<button data-qskip="${esc(p.id)}">Skip this email</button><button data-qstop="${esc(p.id)}">They replied, stop</button></div></div>` : ""}</li>` : ""; }).join("")}</ul>`
+          : `<p class="sub">Nothing due right now. ${active.length ? `${active.length} ${active.length === 1 ? "person is" : "people are"} waiting for their next follow-up.` : "Start a sequence to get going."}</p>`}
+      </div>
+      <div class="card">
+        <h2>Start a sequence</h2>
+        ${o.seqs.length ? `<label class="f"><span>Sequence</span><select id="outSeq">${o.seqs.map((q) => `<option value="${esc(q.id)}">${esc(q.name)} (${q.steps.length} email${q.steps.length === 1 ? "" : "s"})</option>`).join("")}</select></label>
+        <div class="bar"><input type="search" id="outQ" placeholder="Find contacts" value="${esc(S.outQ || "")}"><select id="outTier"><option value="">All tiers</option>${TIERS.filter(Boolean).map((t) => `<option value="${t}" ${S.outTier === t ? "selected" : ""}>${TL[t]}</option>`).join("")}</select></div>
+        <ul class="pick" id="outPick"></ul>
+        <div class="bar"><button class="pri" data-act="enroll">Start for ${pick.length} ${pick.length === 1 ? "person" : "people"}</button>${pick.length ? '<button data-act="clearsel">Clear</button>' : ""}</div>`
+        : `<p class="sub">Write a sequence first: one email, or an email plus follow-ups.</p>`}
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h2>Sequences</h2>
+        <ul class="seqs">${o.seqs.map((q) => { const n = ps.filter((p) => p.seq && p.seq.id === q.id); return `<li><div><b>${esc(q.name)}</b><span class="sub">${q.steps.length} email${q.steps.length === 1 ? "" : "s"} · ${n.filter((p) => !p.seq.done && !p.seq.stopped).length} active · ${n.filter((p) => p.seq.done).length} finished · ${n.filter((p) => p.seq.stopped).length} replied</span></div><button data-editseq="${esc(q.id)}">Edit</button></li>`; }).join("") || '<li class="sub">None yet.</li>'}</ul>
+        <button data-act="newseq">+ New sequence</button>
+      </div>
+      <div class="card">
+        <h2>Settings</h2>
+        <label class="f"><span>Your name, for {my_name}</span><input id="outMe" value="${esc(o.me)}"></label>
+        <p class="sub">Emails go out from your own Outlook, so they land like normal mail and nothing needs IT approval. For big batches, use the mail merge file with Word&rsquo;s Mail Merge.</p>
+        <h3 style="font-size:16px;margin:14px 0 4px">AI writing help (optional)</h3>
+        <p class="sub">Rewrites a draft for one person using their details. Uses your own Anthropic API key, which is stored ${mode === "cloud" ? "encrypted in your account" : "only on this computer"}. When you click it, that person&rsquo;s name, company, title, city, notes and the draft go to Anthropic. Nothing is sent otherwise.</p>
+        <label class="f"><span>Anthropic API key</span><input id="outKey" type="password" autocomplete="off" placeholder="sk-ant-..." value="${esc(o.ai.key)}"></label>
+        <label class="chk"><input type="checkbox" id="outAiOn" ${o.ai.on ? "checked" : ""}> Show "Personalize with AI"</label>
+      </div>
+    </div>
+  </div>`;
+  renderPick();
+  const save = () => store.saveSettings();
+  $("outMe").onchange = (e) => { o.me = e.target.value.trim(); save(); };
+  $("outKey").onchange = (e) => { o.ai.key = e.target.value.trim(); save(); toast("Key saved"); };
+  $("outAiOn").onchange = (e) => { o.ai.on = e.target.checked; save(); renderOutreach(); };
+  if ($("outQ")) { $("outQ").oninput = (e) => { S.outQ = e.target.value; renderPick(); }; $("outTier").onchange = (e) => { S.outTier = e.target.value; renderPick(); }; }
+}
+function renderPick() {
+  const el = $("outPick"); if (!el) return;
+  S.outSel = S.outSel || new Set();
+  const q = (S.outQ || "").toLowerCase();
+  const list = Object.values(S.p).filter((p) => (!S.outTier || p.tier === S.outTier) && (!q || [p.name, p.company, p.email, p.city].some((v) => String(v || "").toLowerCase().includes(q)))).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
+  el.innerHTML = `<li class="all"><label class="chk"><input type="checkbox" data-pickall ${list.length && list.every((p) => S.outSel.has(p.id)) ? "checked" : ""}> Select all ${list.length}</label></li>` + list.slice(0, 300).map((p) => `<li><label class="chk"><input type="checkbox" data-pick="${esc(p.id)}" ${S.outSel.has(p.id) ? "checked" : ""} ${p.email ? "" : "disabled"}> ${esc(p.name)} <span class="sub">${esc(p.email ? [p.company, p.seq && !p.seq.done && !p.seq.stopped ? "in " + ((seqById(p.seq.id) || {}).name || "a sequence") : ""].filter(Boolean).join(" · ") : "no email address")}</span></label></li>`).join("");
+  el.onchange = (e) => {
+    const t = e.target;
+    if (t.dataset.pickall != null) { for (const p of list) if (p.email) t.checked ? S.outSel.add(p.id) : S.outSel.delete(p.id); }
+    else if (t.dataset.pick) t.checked ? S.outSel.add(t.dataset.pick) : S.outSel.delete(t.dataset.pick);
+    renderPick(); const b = document.querySelector('[data-act="enroll"]'); if (b) b.textContent = `Start for ${S.outSel.size} ${S.outSel.size === 1 ? "person" : "people"}`;
+  };
+}
+function wireSeqForm() {
+  const f = $("seqForm"); let last = null;
+  f.addEventListener("focusin", (e) => { if (e.target.matches("input[name=subject], textarea")) last = e.target; });
+  f.onclick = (e) => {
+    const m = e.target.closest("[data-merge]");
+    if (m) { const t = last || f.querySelector("textarea"); const s = t.selectionStart ?? t.value.length; t.value = t.value.slice(0, s) + m.dataset.merge + t.value.slice(t.selectionEnd ?? s); t.focus(); t.selectionStart = t.selectionEnd = s + m.dataset.merge.length; return; }
+    const ds = e.target.closest("[data-delstep]"); if (ds) { readSeqForm(); S.editSeq.steps.splice(+ds.dataset.delstep, 1); renderOutreach(); }
+  };
+  f.onsubmit = async (e) => {
+    e.preventDefault(); readSeqForm();
+    const q = S.editSeq; if (!q.steps[0].body.trim()) { toast("Write the first email"); return; }
+    const o = OUT(); if (!q.id) { q.id = uid(); o.seqs.push(q); } else o.seqs = o.seqs.map((x) => x.id === q.id ? q : x);
+    S.editSeq = null; await store.saveSettings(); toast("Sequence saved"); renderOutreach();
+  };
+}
+function mergeCsv(list) {
+  const cols = ["Email", "FirstName", "LastName", "Name", "Company", "Title", "City", "State", "Subject", "Body"];
+  const rows = list.map((p) => { const d = draftFor(p), v = mergeVals(p); return [p.email, v.first_name, v.last_name, p.name, p.company, p.title, p.city, p.state, d.subject, d.body]; });
+  download("anchorline-mail-merge.csv", [cols, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
+}
+async function outreachClick(e) {
+  const t = e.target;
+  const qv = t.closest("[data-qv]"); if (qv) { S.qOpen = S.qOpen === qv.dataset.qv ? null : qv.dataset.qv; renderOutreach(); return true; }
+  const qs = t.closest("[data-qsend]");
+  if (qs) { const p = S.p[qs.dataset.qsend], ta = document.querySelector(`[data-qdraft="${CSS.escape(p.id)}"]`), d = draftFor(p); if (ta) qs.href = composeLink(p, d.subject, ta.value); setTimeout(async () => { await markSent(p, d.subject); toast("Logged as sent to " + p.name); S.qOpen = null; renderOutreach(); }, 50); return "follow"; }
+  const qa = t.closest("[data-qai]");
+  if (qa) { const p = S.p[qa.dataset.qai], ta = document.querySelector(`[data-qdraft="${CSS.escape(p.id)}"]`); qa.disabled = true; qa.textContent = "Writing…";
+    try { const txt = await aiPersonalize(p, { body: ta.value }); ta.value = txt; await store.put("p", Object.assign({}, S.p[p.id], { seq: Object.assign({}, S.p[p.id].seq, { draft: txt }) })); toast("Personalized. Read it over before sending."); }
+    catch (err) { toast("AI couldn't do it: " + err.message); } finally { qa.disabled = false; qa.textContent = "Personalize with AI"; } return true; }
+  const qk = t.closest("[data-qskip]"); if (qk) { const p = S.p[qk.dataset.qskip], q = seqById(p.seq.id), step = p.seq.step + 1; await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, step >= q.steps.length ? { step, done: true, draft: null } : { step, draft: null, due: nextMorning(+q.steps[step].wait || 0).toISOString() }) })); toast("Skipped"); return true; }
+  const qp = t.closest("[data-qstop]"); if (qp) { const p = S.p[qp.dataset.qstop]; await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, { stopped: true, draft: null }), lastEmail: nowISO() })); toast(p.name + " replied, so no more follow-ups"); return true; }
+  const es = t.closest("[data-editseq]"); if (es) { S.editSeq = JSON.parse(JSON.stringify(seqById(es.dataset.editseq))); renderOutreach(); return true; }
+  const a = t.closest("[data-act]"); if (!a) return false;
+  const act = a.dataset.act;
+  if (act === "newseq") { S.editSeq = { name: "", steps: [{ wait: 0, subject: "", body: "" }] }; renderOutreach(); return true; }
+  if (act === "addstep") { readSeqForm(); S.editSeq.steps.push({ wait: 3, subject: "", body: "" }); renderOutreach(); return true; }
+  if (act === "cancelseq") { S.editSeq = null; renderOutreach(); return true; }
+  if (act === "delseq") { const id = S.editSeq.id; OUT().seqs = OUT().seqs.filter((q) => q.id !== id); S.editSeq = null; await store.saveSettings(); for (const p of Object.values(S.p)) if (p.seq && p.seq.id === id && !p.seq.done) await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, { stopped: true }) })); toast("Sequence deleted"); renderOutreach(); return true; }
+  if (act === "enroll") { if (!S.outSel || !S.outSel.size) { toast("Tick the people to email first"); return true; } await enroll([...S.outSel], $("outSeq").value); S.outSel = new Set(); renderOutreach(); return true; }
+  if (act === "clearsel") { S.outSel = new Set(); renderOutreach(); return true; }
+  if (act === "mergecsv") { mergeCsv(Object.values(S.p).filter(isDueSeq)); toast("Saved. In Word: Mailings, Select Recipients, Use an Existing List. Then click Mark all as sent here."); a.insertAdjacentHTML("afterend", '<button data-act="mergedone">Mark all as sent</button>'); return true; }
+  if (act === "mergedone") { const due = Object.values(S.p).filter(isDueSeq); for (const p of due) await markSent(p, draftFor(p).subject); toast(`Logged ${due.length} emails`); renderOutreach(); return true; }
+  if (act === "sendnext") { const p = Object.values(S.p).filter(isDueSeq).sort((a, b) => a.seq.due.localeCompare(b.seq.due))[0]; if (p) { const d = draftFor(p); window.open(composeLink(p, d.subject, d.body), "_blank", "noopener"); await markSent(p, d.subject); toast("Opened for " + p.name + ". Logged as sent."); renderOutreach(); } return true; }
+  return false;
+}
+
 /* ---------- account, import, export ---------- */
 function renderAccount() {
   const cloud = mode === "cloud";
@@ -1376,9 +1582,9 @@ function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = d
 function banner(t) { $("banner").textContent = t; $("banner").hidden = !t; }
 function route() {
   const v = (location.hash || "#table").slice(1);
-  S.view = ["table", "map", "calls", "docs", "account"].includes(v) ? v : "table";
+  S.view = ["table", "map", "calls", "docs", "outreach", "account"].includes(v) ? v : "table";
   for (const a of document.querySelectorAll("#tabs a, .me")) a.classList.toggle("on", a.dataset.v === S.view);
-  for (const k of ["table", "map", "calls", "docs", "account"]) $("v-" + k).hidden = k !== S.view;
+  for (const k of ["table", "map", "calls", "docs", "outreach", "account"]) $("v-" + k).hidden = k !== S.view;
   renderAll();
 }
 function renderAll() {
@@ -1387,6 +1593,7 @@ function renderAll() {
   else if (S.view === "map") renderMap();
   else if (S.view === "calls") renderCalls();
   else if (S.view === "docs") renderDocs();
+  else if (S.view === "outreach") { if (!document.querySelector("#v-outreach :focus")) renderOutreach(); }
   else renderAccount();
   if (S.open && S.p[S.open] && !$("drawer").contains(document.activeElement)) $("dTitle").textContent = S.p[S.open].name;
 }
@@ -1398,6 +1605,7 @@ $("fStage").onchange = (e) => { S.stage = e.target.value; S.limit = 200; renderT
 $("cq").oninput = (e) => { S.cq = e.target.value; renderCalls(); };
 $("cOutcome").onchange = (e) => { S.co = e.target.value; renderCalls(); };
 $("addBtn").onclick = () => openDrawer(null);
+$("emailThese").onclick = () => { S.outSel = new Set(filtered().filter((p) => p.email).map((p) => p.id)); S.editSeq = null; location.hash = "outreach"; toast(`${S.outSel.size} contacts with an email address picked. Choose a sequence below.`); };
 $("mapAdd").onclick = () => { closeDrawer(); S.placing = "new"; $("map").classList.add("placing"); $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where the new contact is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button> <span style="color:var(--mute)">Or <a href="#" data-act="addplain">add them with an address instead</a>.</span>`; };
 $("tierChips").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { S.tier = b.dataset.t; renderTable(); } };
 $("tbl").querySelector("thead").onclick = (e) => { const th = e.target.closest("th"); if (!th) return; if (S.sort === th.dataset.k) S.dir *= -1; else { S.sort = th.dataset.k; const c = allCols().find((x) => x.k === th.dataset.k); S.dir = c && c.def.asc ? 1 : -1; } renderTable(); };
@@ -1408,6 +1616,7 @@ $("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.open) closeDrawer(); });
 let delArmed = false;
 document.addEventListener("click", async (e) => {
+  if (S.view === "outreach" && e.target.closest("#v-outreach")) { const r = await outreachClick(e); if (r === true) e.preventDefault(); if (r) return; }
   const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); if (o.dataset.go && S.view !== o.dataset.go) { S.open = o.dataset.open; location.hash = o.dataset.go; } openDrawer(o.dataset.open, o.dataset.tab); return; }
   const dt = e.target.closest("[data-dtab]"); if (dt) { openDrawer(S.open, dt.dataset.dtab); return; }
   const dop = e.target.closest("[data-dopen]"); if (dop) { openDoc(dop.dataset.dopen); return; }
@@ -1456,7 +1665,7 @@ $("importBtn").onclick = async () => {
   catch (e) { $("importMsg").textContent = "Couldn't read that: " + (e.message || e); }
 };
 $("copyCsv").onclick = () => {
-  const cols = ["name", "company", "title", "email", "phone", "tier", "stage", "value", "address", "city", "state", "zip", "followUp", "followNote", "notes"];
+  const cols = ["name", "company", "title", "email", "phone", "tier", "stage", "address", "city", "state", "zip", "followUp", "followNote", "notes"];
   const rows = Object.values(S.p).map((p) => { const lc = lastCall(p); return [...cols.map((k) => k === "tier" ? TL[p.tier || ""] : p[k]), callsOf(p.id).length, lc ? lc.at : "", lc ? lc.outcome : "", lastContact(p) || ""]; });
   copy([[...cols, "calls", "lastCall", "lastCallOutcome", "lastContact"], ...rows].map((r) => r.map(csvCell).join(",")).join("\n"), "Contacts");
 };
