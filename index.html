@@ -299,7 +299,7 @@ form .f span{font-weight:500}
       <a href="#map" data-v="map">Map</a>
       <a href="#calls" data-v="calls">Calls</a>
       <a href="#docs" data-v="docs">Documents</a>
-      <a href="#outreach" data-v="outreach">Outreach</a>
+      <a href="#outreach" data-v="outreach">Mass email</a>
     </nav>
     <a class="me" href="#account" data-v="account" title="Account and data"><span id="who"></span><i aria-hidden="true">⚙</i></a>
   </div>
@@ -1297,7 +1297,7 @@ function startPlacing(id, bid) {
 
 /* ---------- outreach: sequences sent through your own Outlook ---------- */
 const MERGE = [["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["company", "Company"], ["title", "Job title"], ["city", "City"], ["state", "State"], ["my_name", "Your name"]];
-const OUT = () => (S.settings.out = Object.assign({ seqs: [], me: "", ai: { key: "", on: false } }, S.settings.out || {}));
+const OUT = () => { const o = S.settings.out = Object.assign({ seqs: [], me: "" }, S.settings.out || {}); delete o.ai; return o; };
 const seqById = (id) => OUT().seqs.find((q) => q.id === id);
 function mergeVals(p) {
   const parts = String(p.name || "").trim().split(/\s+/);
@@ -1319,7 +1319,7 @@ const isDueSeq = (p) => p.seq && !p.seq.done && !p.seq.stopped && new Date(p.seq
 async function markSent(p, subject) {
   const q = seqById(p.seq.id), at = nowISO();
   const seq = Object.assign({}, p.seq, { step: p.seq.step + 1, draft: null, last: at });
-  if (!q || seq.step >= q.steps.length) seq.done = true; else seq.due = nextMorning(+q.steps[seq.step].wait || 0).toISOString();
+  if (!q || seq.step >= 1) seq.done = true; else seq.due = nextMorning(+q.steps[seq.step].wait || 0).toISOString();
   await store.put("p", Object.assign({}, p, { seq, lastEmail: at, emails: (p.emails || []).concat([{ at, subject, seq: p.seq.id }]).slice(-50), updated: at }));
 }
 async function enroll(ids, sid) {
@@ -1329,38 +1329,20 @@ async function enroll(ids, sid) {
     if (!p.email) { skip++; continue; }
     await store.put("p", Object.assign({}, p, { seq: { id: sid, step: 0, due: nowISO(), started: nowISO() }, updated: nowISO() })); n++;
   }
-  toast(`${n} ${n === 1 ? "person" : "people"} added to "${q.name}"${skip ? `. ${skip} skipped with no email address` : ""}.`);
-}
-/* Optional AI rewrite, with a key you own. Sends only this one contact's details and the draft to Anthropic. */
-async function aiPersonalize(p, d) {
-  const ai = OUT().ai;
-  const facts = [["Name", p.name], ["Company", p.company], ["Job title", p.title], ["City", place(p)], ["Stage", p.stage], ["Notes", p.notes], ["Last call", (lastCall(p) || {}).notes]].filter((x) => x[1]).map((x) => x.join(": ")).join("\n");
-  const r = await fetch("https://api.anthropic.com/v1/messages", {
-    method: "POST",
-    headers: { "content-type": "application/json", "x-api-key": ai.key, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true", "anthropic-beta": "server-side-fallback-2026-07-01" },
-    body: JSON.stringify({
-      model: "claude-opus-5-5", max_tokens: 2000, output_config: { effort: "low" }, fallbacks: "default",
-      system: "You personalize sales and outreach emails. Rewrite the draft so it reads as written for this one person, using only the facts given. Keep the sender's meaning, offer, length and tone; never invent facts, numbers or shared history. Reply with the email body only: no subject line, no notes.",
-      messages: [{ role: "user", content: `About the recipient:\n${facts || "(no details)"}\n\nDraft:\n${d.body}` }]
-    })
-  });
-  const j = await r.json();
-  if (!r.ok) throw new Error((j.error && j.error.message) || "HTTP " + r.status);
-  if (j.stop_reason === "refusal") throw new Error("The AI declined to rewrite this one.");
-  return (j.content || []).filter((b) => b.type === "text").map((b) => b.text).join("").trim();
+  toast(`${n} ${n === 1 ? "person" : "people"} ready to get "${q.name}"${skip ? `. ${skip} skipped with no email address` : ""}.`);
 }
 function seqEditor(q) {
   const chips = MERGE.concat((S.settings.fields || []).map((f) => [f.label.toLowerCase().replace(/[^a-z0-9]+/g, "_"), f.label])).map(([k, l]) => `<button type="button" class="chip" data-merge="{${k}}" title="Insert {${k}}">${esc(l)}</button>`).join("");
   return `<form id="seqForm" class="card">
-    <label class="f"><span>Sequence name</span><input name="name" required value="${esc(q.name || "")}" placeholder="e.g. New owners, spring"></label>
-    <p class="sub" style="margin:0 0 6px">Click a field to drop it in where your cursor is. It fills in for each person.</p>
+    <label class="f"><span>Name this email (only you see this)</span><input name="name" required value="${esc(q.name || "")}" placeholder="e.g. Spring hello"></label>
+    <p class="sub" style="margin:0 0 6px">Click one of these to drop it in where your cursor is. <b>First name</b> becomes each person&rsquo;s own first name, so "Hi {first_name}," reads "Hi Priya," for Priya.</p>
     <div class="chips" style="margin-bottom:12px">${chips}</div>
-    ${q.steps.map((st, i) => `<fieldset class="step" data-i="${i}"><legend>${i === 0 ? "First email" : `Follow-up ${i}`}</legend>
+    ${q.steps.slice(0, 1).map((st, i) => `<fieldset class="step" data-i="${i}">
       ${i ? `<label class="f inl"><span>Send</span><input name="wait" type="number" min="0" max="365" value="${esc(st.wait || 3)}"><span>days after the last one, if they haven&rsquo;t replied</span></label>` : ""}
       <label class="f"><span>Subject</span><input name="subject" value="${esc(st.subject || "")}" placeholder="${i ? "Leave blank to use Re: and the first subject" : "Quick question, {first_name}"}"></label>
       <label class="f"><span>Message</span><textarea name="body" rows="7" placeholder="Hi {first_name},">${esc(st.body || "")}</textarea></label>
       ${i ? `<button type="button" class="link danger" data-delstep="${i}">Remove this follow-up</button>` : ""}</fieldset>`).join("")}
-    <div class="bar"><button type="button" data-act="addstep">+ Add follow-up</button><span style="flex:1"></span>${q.id ? '<button type="button" class="danger" data-act="delseq">Delete</button>' : ""}<button type="button" data-act="cancelseq">Cancel</button><button class="pri" type="submit">Save sequence</button></div>
+    <div class="bar"><span style="flex:1"></span>${q.id ? '<button type="button" class="danger" data-act="delseq">Delete</button>' : ""}<button type="button" data-act="cancelseq">Cancel</button><button class="pri" type="submit">Save email</button></div>
   </form>`;
 }
 function readSeqForm() {
@@ -1378,45 +1360,39 @@ function renderOutreach() {
     <div>
       <div class="card">
         <h2>Ready to send${due.length ? ` (${due.length})` : ""}</h2>
-        ${due.length ? `<p class="sub">Each one opens in your Outlook with the message filled in. Check it, press Send there, and it&rsquo;s logged here.</p>
-          <div class="bar"><button class="pri" data-act="sendnext">Open next in Outlook</button><button data-act="mergecsv">Mail merge file (${due.length})</button></div>
-          <ul class="queue">${due.slice(0, 100).map((p) => { const d = draftFor(p); return d ? `<li data-qp="${esc(p.id)}"><div><a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a> <span class="sub">${esc(p.company || "")} · ${esc(d.q.name)}, email ${d.n} of ${d.of}</span><div class="subj">${esc(d.subject || "(no subject)")}</div></div>
+        ${due.length ? `<p class="sub"><b>All at once:</b> Mail merge file, then Word&rsquo;s Mail Merge sends every email through your Outlook with each person&rsquo;s name filled in. <b>One by one:</b> Open in Outlook shows the filled-in email, you press Send.</p>
+          <div class="bar"><button class="pri" data-act="mergecsv">Send all ${due.length}: mail merge file</button><button data-act="sendnext">Open next in Outlook</button></div>
+          <ul class="queue">${due.slice(0, 100).map((p) => { const d = draftFor(p); return d ? `<li data-qp="${esc(p.id)}"><div><a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a> <span class="sub">${esc(p.company || "")} · ${esc(d.q.name)}</span><div class="subj">${esc(d.subject || "(no subject)")}</div></div>
             <div class="bar"><button data-qv="${esc(p.id)}">Preview</button><a class="btn out" target="_blank" rel="noopener" data-qsend="${esc(p.id)}" href="${esc(composeLink(p, d.subject, d.body))}">Open in Outlook</a></div>
             ${S.qOpen === p.id ? `<div class="prev"><label class="f"><span>To ${esc(p.email)} · ${esc(d.subject)}</span><textarea rows="9" data-qdraft="${esc(p.id)}">${esc(d.body)}</textarea></label>
-              <div class="bar">${o.ai.on && o.ai.key ? `<button data-qai="${esc(p.id)}">Personalize with AI</button>` : ""}<button data-qskip="${esc(p.id)}">Skip this email</button><button data-qstop="${esc(p.id)}">They replied, stop</button></div></div>` : ""}</li>` : ""; }).join("")}</ul>`
-          : `<p class="sub">Nothing due right now. ${active.length ? `${active.length} ${active.length === 1 ? "person is" : "people are"} waiting for their next follow-up.` : "Start a sequence to get going."}</p>`}
+              <div class="bar"><button data-qskip="${esc(p.id)}">Don&rsquo;t send to them</button></div></div>` : ""}</li>` : ""; }).join("")}</ul>`
+          : `<p class="sub">Nothing due right now. Pick people below to send an email.</p>`}
       </div>
       <div class="card">
-        <h2>Start a sequence</h2>
-        ${o.seqs.length ? `<label class="f"><span>Sequence</span><select id="outSeq">${o.seqs.map((q) => `<option value="${esc(q.id)}">${esc(q.name)} (${q.steps.length} email${q.steps.length === 1 ? "" : "s"})</option>`).join("")}</select></label>
+        <h2>Send an email to many people</h2>
+        ${o.seqs.length ? `<label class="f"><span>Email</span><select id="outSeq">${o.seqs.map((q) => `<option value="${esc(q.id)}">${esc(q.name)}</option>`).join("")}</select></label>
         <div class="bar"><input type="search" id="outQ" placeholder="Find contacts" value="${esc(S.outQ || "")}"><select id="outTier"><option value="">All tiers</option>${TIERS.filter(Boolean).map((t) => `<option value="${t}" ${S.outTier === t ? "selected" : ""}>${TL[t]}</option>`).join("")}</select></div>
         <ul class="pick" id="outPick"></ul>
-        <div class="bar"><button class="pri" data-act="enroll">Start for ${pick.length} ${pick.length === 1 ? "person" : "people"}</button>${pick.length ? '<button data-act="clearsel">Clear</button>' : ""}</div>`
-        : `<p class="sub">Write a sequence first: one email, or an email plus follow-ups.</p>`}
+        <div class="bar"><button class="pri" data-act="enroll">Add ${pick.length} ${pick.length === 1 ? "person" : "people"} to send</button>${pick.length ? '<button data-act="clearsel">Clear</button>' : ""}</div>`
+        : `<p class="sub">Write your email first. Type {first_name} where their name should go, like "Hi {first_name}," and each person gets their own name.</p><button class="pri" data-act="newseq">+ Write an email</button>`}
       </div>
     </div>
     <div>
       <div class="card">
-        <h2>Sequences</h2>
-        <ul class="seqs">${o.seqs.map((q) => { const n = ps.filter((p) => p.seq && p.seq.id === q.id); return `<li><div><b>${esc(q.name)}</b><span class="sub">${q.steps.length} email${q.steps.length === 1 ? "" : "s"} · ${n.filter((p) => !p.seq.done && !p.seq.stopped).length} active · ${n.filter((p) => p.seq.done).length} finished · ${n.filter((p) => p.seq.stopped).length} replied</span></div><button data-editseq="${esc(q.id)}">Edit</button></li>`; }).join("") || '<li class="sub">None yet.</li>'}</ul>
-        <button data-act="newseq">+ New sequence</button>
+        <h2>Your emails</h2>
+        <ul class="seqs">${o.seqs.map((q) => { const n = ps.filter((p) => p.seq && p.seq.id === q.id); return `<li><div><b>${esc(q.name)}</b><span class="sub">Sent to ${n.filter((p) => p.seq.last).length} · ${n.filter((p) => !p.seq.done && !p.seq.stopped).length} waiting to send</span></div><button data-editseq="${esc(q.id)}">Edit</button></li>`; }).join("") || '<li class="sub">None yet.</li>'}</ul>
+        <button data-act="newseq">+ New email</button>
       </div>
       <div class="card">
         <h2>Settings</h2>
         <label class="f"><span>Your name, for {my_name}</span><input id="outMe" value="${esc(o.me)}"></label>
-        <p class="sub">Emails go out from your own Outlook, so they land like normal mail and nothing needs IT approval. For big batches, use the mail merge file with Word&rsquo;s Mail Merge.</p>
-        <h3 style="font-size:16px;margin:14px 0 4px">AI writing help (optional)</h3>
-        <p class="sub">Rewrites a draft for one person using their details. Uses your own Anthropic API key, which is stored ${mode === "cloud" ? "encrypted in your account" : "only on this computer"}. When you click it, that person&rsquo;s name, company, title, city, notes and the draft go to Anthropic. Nothing is sent otherwise.</p>
-        <label class="f"><span>Anthropic API key</span><input id="outKey" type="password" autocomplete="off" placeholder="sk-ant-..." value="${esc(o.ai.key)}"></label>
-        <label class="chk"><input type="checkbox" id="outAiOn" ${o.ai.on ? "checked" : ""}> Show "Personalize with AI"</label>
+        <p class="sub">Emails go out from your own Outlook, so they land like normal mail and nothing needs IT approval.</p>
       </div>
     </div>
   </div>`;
   renderPick();
   const save = () => store.saveSettings();
   $("outMe").onchange = (e) => { o.me = e.target.value.trim(); save(); };
-  $("outKey").onchange = (e) => { o.ai.key = e.target.value.trim(); save(); toast("Key saved"); };
-  $("outAiOn").onchange = (e) => { o.ai.on = e.target.checked; save(); renderOutreach(); };
   if ($("outQ")) { $("outQ").oninput = (e) => { S.outQ = e.target.value; renderPick(); }; $("outTier").onchange = (e) => { S.outTier = e.target.value; renderPick(); }; }
 }
 function renderPick() {
@@ -1424,12 +1400,12 @@ function renderPick() {
   S.outSel = S.outSel || new Set();
   const q = (S.outQ || "").toLowerCase();
   const list = Object.values(S.p).filter((p) => (!S.outTier || p.tier === S.outTier) && (!q || [p.name, p.company, p.email, p.city].some((v) => String(v || "").toLowerCase().includes(q)))).sort((a, b) => (a.name || "").localeCompare(b.name || ""));
-  el.innerHTML = `<li class="all"><label class="chk"><input type="checkbox" data-pickall ${list.length && list.every((p) => S.outSel.has(p.id)) ? "checked" : ""}> Select all ${list.length}</label></li>` + list.slice(0, 300).map((p) => `<li><label class="chk"><input type="checkbox" data-pick="${esc(p.id)}" ${S.outSel.has(p.id) ? "checked" : ""} ${p.email ? "" : "disabled"}> ${esc(p.name)} <span class="sub">${esc(p.email ? [p.company, p.seq && !p.seq.done && !p.seq.stopped ? "in " + ((seqById(p.seq.id) || {}).name || "a sequence") : ""].filter(Boolean).join(" · ") : "no email address")}</span></label></li>`).join("");
+  el.innerHTML = `<li class="all"><label class="chk"><input type="checkbox" data-pickall ${list.length && list.every((p) => S.outSel.has(p.id)) ? "checked" : ""}> Select all ${list.length}</label></li>` + list.slice(0, 300).map((p) => `<li><label class="chk"><input type="checkbox" data-pick="${esc(p.id)}" ${S.outSel.has(p.id) ? "checked" : ""} ${p.email ? "" : "disabled"}> ${esc(p.name)} <span class="sub">${esc(p.email ? [p.company, p.seq && !p.seq.done && !p.seq.stopped ? "waiting to get " + ((seqById(p.seq.id) || {}).name || "an email") : ""].filter(Boolean).join(" · ") : "no email address")}</span></label></li>`).join("");
   el.onchange = (e) => {
     const t = e.target;
     if (t.dataset.pickall != null) { for (const p of list) if (p.email) t.checked ? S.outSel.add(p.id) : S.outSel.delete(p.id); }
     else if (t.dataset.pick) t.checked ? S.outSel.add(t.dataset.pick) : S.outSel.delete(t.dataset.pick);
-    renderPick(); const b = document.querySelector('[data-act="enroll"]'); if (b) b.textContent = `Start for ${S.outSel.size} ${S.outSel.size === 1 ? "person" : "people"}`;
+    renderPick(); const b = document.querySelector('[data-act="enroll"]'); if (b) b.textContent = `Add ${S.outSel.size} ${S.outSel.size === 1 ? "person" : "people"} to send`;
   };
 }
 function wireSeqForm() {
@@ -1442,9 +1418,9 @@ function wireSeqForm() {
   };
   f.onsubmit = async (e) => {
     e.preventDefault(); readSeqForm();
-    const q = S.editSeq; if (!q.steps[0].body.trim()) { toast("Write the first email"); return; }
+    const q = S.editSeq; q.steps = q.steps.slice(0, 1); if (!q.steps[0].body.trim()) { toast("Write the first email"); return; }
     const o = OUT(); if (!q.id) { q.id = uid(); o.seqs.push(q); } else o.seqs = o.seqs.map((x) => x.id === q.id ? q : x);
-    S.editSeq = null; await store.saveSettings(); toast("Sequence saved"); renderOutreach();
+    S.editSeq = null; await store.saveSettings(); toast("Email saved"); renderOutreach();
   };
 }
 function mergeCsv(list) {
@@ -1457,22 +1433,20 @@ async function outreachClick(e) {
   const qv = t.closest("[data-qv]"); if (qv) { S.qOpen = S.qOpen === qv.dataset.qv ? null : qv.dataset.qv; renderOutreach(); return true; }
   const qs = t.closest("[data-qsend]");
   if (qs) { const p = S.p[qs.dataset.qsend], ta = document.querySelector(`[data-qdraft="${CSS.escape(p.id)}"]`), d = draftFor(p); if (ta) qs.href = composeLink(p, d.subject, ta.value); setTimeout(async () => { await markSent(p, d.subject); toast("Logged as sent to " + p.name); S.qOpen = null; renderOutreach(); }, 50); return "follow"; }
-  const qa = t.closest("[data-qai]");
-  if (qa) { const p = S.p[qa.dataset.qai], ta = document.querySelector(`[data-qdraft="${CSS.escape(p.id)}"]`); qa.disabled = true; qa.textContent = "Writing…";
-    try { const txt = await aiPersonalize(p, { body: ta.value }); ta.value = txt; await store.put("p", Object.assign({}, S.p[p.id], { seq: Object.assign({}, S.p[p.id].seq, { draft: txt }) })); toast("Personalized. Read it over before sending."); }
-    catch (err) { toast("AI couldn't do it: " + err.message); } finally { qa.disabled = false; qa.textContent = "Personalize with AI"; } return true; }
-  const qk = t.closest("[data-qskip]"); if (qk) { const p = S.p[qk.dataset.qskip], q = seqById(p.seq.id), step = p.seq.step + 1; await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, step >= q.steps.length ? { step, done: true, draft: null } : { step, draft: null, due: nextMorning(+q.steps[step].wait || 0).toISOString() }) })); toast("Skipped"); return true; }
+  const qk = t.closest("[data-qskip]"); if (qk) { const p = S.p[qk.dataset.qskip], q = seqById(p.seq.id), step = p.seq.step + 1; await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, step >= q.steps.length ? { step, done: true, draft: null } : { step, draft: null, due: nextMorning(+q.steps[step].wait || 0).toISOString() }) })); toast("Removed from this send"); return true; }
   const qp = t.closest("[data-qstop]"); if (qp) { const p = S.p[qp.dataset.qstop]; await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, { stopped: true, draft: null }), lastEmail: nowISO() })); toast(p.name + " replied, so no more follow-ups"); return true; }
   const es = t.closest("[data-editseq]"); if (es) { S.editSeq = JSON.parse(JSON.stringify(seqById(es.dataset.editseq))); renderOutreach(); return true; }
   const a = t.closest("[data-act]"); if (!a) return false;
   const act = a.dataset.act;
-  if (act === "newseq") { S.editSeq = { name: "", steps: [{ wait: 0, subject: "", body: "" }] }; renderOutreach(); return true; }
+  if (act === "newseq") { S.editSeq = { name: "", steps: [{ wait: 0, subject: "", body: "Hi {first_name},\n\n" }] }; renderOutreach(); return true; }
   if (act === "addstep") { readSeqForm(); S.editSeq.steps.push({ wait: 3, subject: "", body: "" }); renderOutreach(); return true; }
   if (act === "cancelseq") { S.editSeq = null; renderOutreach(); return true; }
-  if (act === "delseq") { const id = S.editSeq.id; OUT().seqs = OUT().seqs.filter((q) => q.id !== id); S.editSeq = null; await store.saveSettings(); for (const p of Object.values(S.p)) if (p.seq && p.seq.id === id && !p.seq.done) await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, { stopped: true }) })); toast("Sequence deleted"); renderOutreach(); return true; }
+  if (act === "delseq") { const id = S.editSeq.id; OUT().seqs = OUT().seqs.filter((q) => q.id !== id); S.editSeq = null; await store.saveSettings(); for (const p of Object.values(S.p)) if (p.seq && p.seq.id === id && !p.seq.done) await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, { stopped: true }) })); toast("Email deleted"); renderOutreach(); return true; }
   if (act === "enroll") { if (!S.outSel || !S.outSel.size) { toast("Tick the people to email first"); return true; } await enroll([...S.outSel], $("outSeq").value); S.outSel = new Set(); renderOutreach(); return true; }
   if (act === "clearsel") { S.outSel = new Set(); renderOutreach(); return true; }
-  if (act === "mergecsv") { mergeCsv(Object.values(S.p).filter(isDueSeq)); toast("Saved. In Word: Mailings, Select Recipients, Use an Existing List. Then click Mark all as sent here."); a.insertAdjacentHTML("afterend", '<button data-act="mergedone">Mark all as sent</button>'); return true; }
+  if (act === "mergecsv") { mergeCsv(Object.values(S.p).filter(isDueSeq)); a.closest(".card").querySelector(".bar").insertAdjacentHTML("afterend", `<div class="note warn" id="mergeHow"><b>Saved anchorline-mail-merge.csv.</b> To send them all from Outlook:
+    <ol style="margin:6px 0 8px 18px;padding:0"><li>Open Word with a blank document.</li><li>Mailings, then Select Recipients, then Use an Existing List, and pick that file.</li><li>Insert Merge Field, then <b>Body</b>. That&rsquo;s the whole email with each person&rsquo;s name already in it.</li><li>Finish &amp; Merge, then Send Email Messages. Set To as <b>Email</b>, type the subject, and choose Plain text.</li></ol>
+    Outlook sends each person their own copy. <button data-act="mergedone">Done, mark all as sent</button></div>`); a.disabled = true; return true; }
   if (act === "mergedone") { const due = Object.values(S.p).filter(isDueSeq); for (const p of due) await markSent(p, draftFor(p).subject); toast(`Logged ${due.length} emails`); renderOutreach(); return true; }
   if (act === "sendnext") { const p = Object.values(S.p).filter(isDueSeq).sort((a, b) => a.seq.due.localeCompare(b.seq.due))[0]; if (p) { const d = draftFor(p); window.open(composeLink(p, d.subject, d.body), "_blank", "noopener"); await markSent(p, d.subject); toast("Opened for " + p.name + ". Logged as sent."); renderOutreach(); } return true; }
   return false;
@@ -1605,7 +1579,7 @@ $("fStage").onchange = (e) => { S.stage = e.target.value; S.limit = 200; renderT
 $("cq").oninput = (e) => { S.cq = e.target.value; renderCalls(); };
 $("cOutcome").onchange = (e) => { S.co = e.target.value; renderCalls(); };
 $("addBtn").onclick = () => openDrawer(null);
-$("emailThese").onclick = () => { S.outSel = new Set(filtered().filter((p) => p.email).map((p) => p.id)); S.editSeq = null; location.hash = "outreach"; toast(`${S.outSel.size} contacts with an email address picked. Choose a sequence below.`); };
+$("emailThese").onclick = () => { S.outSel = new Set(filtered().filter((p) => p.email).map((p) => p.id)); S.editSeq = null; location.hash = "outreach"; toast(`${S.outSel.size} contacts with an email address picked. Choose your email below.`); };
 $("mapAdd").onclick = () => { closeDrawer(); S.placing = "new"; $("map").classList.add("placing"); $("placeNote").hidden = false; $("placeNote").innerHTML = `Click the map where the new contact is. <button data-act="cancelplace" style="min-height:32px;margin-left:8px">Cancel</button> <span style="color:var(--mute)">Or <a href="#" data-act="addplain">add them with an address instead</a>.</span>`; };
 $("tierChips").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { S.tier = b.dataset.t; renderTable(); } };
 $("tbl").querySelector("thead").onclick = (e) => { const th = e.target.closest("th"); if (!th) return; if (S.sort === th.dataset.k) S.dir *= -1; else { S.sort = th.dataset.k; const c = allCols().find((x) => x.k === th.dataset.k); S.dir = c && c.def.asc ? 1 : -1; } renderTable(); };
