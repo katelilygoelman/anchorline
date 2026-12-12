@@ -11,7 +11,7 @@ The app is static files hosted on GitHub Pages. Accounts and encrypted sync use 
 ## 2. Create the backend (Supabase)
 
 1. Sign up at https://supabase.com and create a new project (free plan, any region). Save the database password it shows somewhere safe; the app doesn't need it.
-2. **SQL Editor → New query**, paste all of `supabase-setup.sql`, press **Run**. That creates two tables and the rules that keep each account to its own rows.
+2. **SQL Editor → New query**, paste all of `supabase-setup.sql`, press **Run**. That creates two tables, a private `docs` storage bucket for uploaded files, and the rules that keep each account to its own rows and files.
 3. **Authentication → URL Configuration**: set **Site URL** to `https://katelilygoelman.github.io/anchorline/` and add the same address under **Redirect URLs**.
 4. **Project Settings → API**: copy the **Project URL** and the **anon public** key (newer projects call it the **publishable** key).
 5. Put both into `config.js` (or send them to Claude to do it) and commit.
@@ -25,7 +25,7 @@ The app is static files hosted on GitHub Pages. Accounts and encrypted sync use 
 ## How the encryption works
 
 - Your password never leaves the browser. Supabase receives a separate login secret derived from it (PBKDF2-SHA-256, 200,000 rounds, salted with your email).
-- A random 256-bit data key encrypts every prospect, call and setting with AES-GCM before upload.
+- A random 256-bit data key encrypts every prospect, call, document and setting with AES-GCM before upload. Uploaded files are encrypted the same way before they go to storage.
 - That data key is stored only in wrapped form: once wrapped with a key derived from your password (PBKDF2, 600,000 rounds, random salt), and once with a key derived from your recovery code.
 - Forgot password: the email link proves who you are, and the recovery code unwraps your data key so it can be re-wrapped with a new password. Without the password or the recovery code, nobody can read the data. That includes you as the owner and Supabase.
 - "Keep me signed in on this computer" stores the data key in this browser's IndexedDB as a non-exportable key. Signing out removes it.

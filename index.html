@@ -4,30 +4,29 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Anchorline</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns=%22http://www.w3.org/2000/svg%22 viewBox=%220 0 24 24%22%3E%3Crect width=%2224%22 height=%2224%22 rx=%226%22 fill=%22%232ee6e6%22/%3E%3Cg fill=%22none%22 stroke=%22%2306302f%22 stroke-width=%222.2%22 stroke-linecap=%22round%22%3E%3Ccircle cx=%2212%22 cy=%226%22 r=%222%22/%3E%3Cpath d=%22M12 8v12M8 11h8M5 14a7 7 0 0 0 14 0%22/%3E%3C/g%3E%3C/svg%3E">
 
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Outfit:wght@500;600&family=Inter:wght@400;500;600&display=swap">
-<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.css">
+<link rel="stylesheet" href="vendor/leaflet.css">
 <style>
 :root{color-scheme:light dark;
---bg:light-dark(#ffffff,#0a1a1c);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#93a4b8);
+--bg:light-dark(#ffffff,#0e2224);--page:light-dark(#f4fbfb,#0a1a1c);--soft2:light-dark(#e0f9f9,#133436);--ink:light-dark(#10223a,#e8eef6);--mute:light-dark(#5a6b80,#93a4b8);
 --line:light-dark(#d3e5e3,#1f3c3e);--soft:light-dark(#effaf9,#112a2c);--sky:#14b8a6;--band:light-dark(#0f766e,#0a2f2e);
 --bandink:#ffffff;--acc:#2ee6e6;--accink:#06302f;--bad:light-dark(#c4261d,#ff7a6b);
 --water:light-dark(#d5f5f3,#0c2628);--land:light-dark(#ffffff,#163638);--border:light-dark(#9cc7c3,#2f5a5c);
 --t-platinum:#6b5fd6;--t-gold:#c9930f;--t-silver:#8a96a6;--t-new:#3b82f6;--t-:#b9c4d0}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
-h1,h2,h3{font-family:Outfit,Inter,sans-serif;font-weight:600;margin:0;line-height:1.1}
+body{margin:0;background:var(--page);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Inter,Roboto,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:Inter,system-ui,sans-serif;font-weight:700;margin:0;line-height:1.1}
 button,input,select,textarea{font:inherit;color:inherit}
 input,select,textarea{font-size:16px;background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:8px 10px;width:100%}
 textarea{min-height:70px;resize:vertical}
-button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 14px;border-radius:8px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;color:var(--ink);font-weight:500;white-space:nowrap}
+button,.btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;padding:6px 16px;border-radius:99px;border:1px solid var(--line);background:var(--bg);cursor:pointer;text-decoration:none;color:var(--ink);font-weight:500;white-space:nowrap}
 button:hover,.btn:hover{border-color:var(--sky)}
-.pri{background:var(--acc);border-color:var(--acc);color:var(--accink);font-weight:600}
+.pri{background:#0f766e;border-color:#0f766e;color:#fff;font-weight:600}
 .pri:hover{border-color:var(--ink)}
-#gate{min-height:100vh;background:var(--band);display:grid;place-items:center;padding:32px 16px}
-#gate .gbox{background:var(--bg);border-radius:18px;box-shadow:0 20px 60px rgba(0,0,0,.25);padding:clamp(20px,4vw,36px);width:min(860px,100%)}
+#gate{min-height:100vh;background:var(--page);display:grid;place-items:center;padding:32px 16px}
+#gate .gbox{background:var(--bg);border-radius:18px;border:1px solid var(--line);box-shadow:0 10px 40px rgba(15,118,110,.10);padding:clamp(20px,4vw,36px);width:min(860px,100%)}
 #gate .gbox.n{width:min(460px,100%)}
 #gate h1{font-size:34px;margin-bottom:4px}#gate h2{font-size:24px;margin-bottom:6px}
 #gate .lead{color:var(--mute);margin:0 0 20px}
@@ -47,31 +46,54 @@ button:hover,.btn:hover{border-color:var(--sky)}
 :focus-visible{outline:3px solid var(--acc);outline-offset:2px}
 .scroll{overflow-x:auto}
 a{color:light-dark(#0f6cbd,#7cc4f0)}
-header{background:var(--band);color:var(--bandink)}
-.top{max-width:1400px;margin:0 auto;padding:18px 20px 0;display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
-.top h1{font-size:clamp(28px,4vw,40px)}
-.who{font-size:14px;opacity:.85}
-.kpis{display:flex;flex-wrap:wrap;gap:6px 28px}
-.kpi b{display:block;font:600 26px/1 Outfit,sans-serif}
-.kpi span{font-size:13px}
-.kpi.hot b{color:#a5fbfb}
-nav{max-width:1400px;margin:0 auto;padding:12px 20px 0;display:flex;gap:4px;overflow-x:auto}
-nav a{padding:10px 18px;border-radius:10px 10px 0 0;color:var(--bandink);text-decoration:none;font-weight:600;flex:none}
-nav a.on{background:var(--bg);color:var(--ink)}
+header{background:var(--bg);border-bottom:1px solid var(--line);position:sticky;top:0;z-index:500}
+.top{max-width:1400px;margin:0 auto;padding:10px 20px;display:flex;flex-wrap:wrap;gap:8px 24px;align-items:center}
+.logo{display:flex;gap:9px;align-items:center;font-weight:700;font-size:18px;color:var(--ink);text-decoration:none}
+.logo i{display:grid;place-items:center;width:32px;height:32px;border-radius:9px;background:var(--acc);color:var(--accink)}
+nav{display:flex;gap:4px;overflow-x:auto}
+nav a{padding:8px 14px;border-radius:9px;color:var(--mute);text-decoration:none;font-weight:500;flex:none}
+nav a:hover{color:var(--ink)}nav a.on{background:var(--soft2);color:var(--ink)}
+.me{margin-left:auto;display:flex;gap:8px;align-items:center;color:var(--mute);text-decoration:none;font-size:13px;padding:6px 10px;border-radius:9px}
+.me i{font-style:normal;font-size:16px}.me.on,.me:hover{background:var(--soft2);color:var(--ink)}
+.nm{white-space:nowrap}
+@media(max-width:700px){nav{order:3;width:100%}}
+.sumr{color:var(--mute);font-size:14px;margin:0 0 10px}.sumr .hot{color:var(--bad);font-weight:600}
+.tools input[type=search]{flex:0 1 320px;border-radius:99px;padding:8px 16px}.tools select{border-radius:99px;width:auto}
+.tools #addBtn{margin-left:auto}
+.card{background:var(--bg);border:1px solid var(--line);border-radius:14px}
+.colwrap{position:relative}#colBtn.on{background:var(--acc);border-color:var(--acc);color:var(--accink)}
+.menu{position:absolute;top:calc(100% + 6px);right:0;width:min(300px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:0 14px 40px rgba(0,40,40,.18);padding:8px;z-index:600}
+.menu .mh{display:flex;justify-content:space-between;font-size:12px;font-weight:600;color:var(--mute);padding:6px 8px}.menu .mh span{font-weight:400}
+.menu ul{list-style:none;margin:0;padding:0}.menu li{display:flex;align-items:center;gap:6px;padding:2px 4px 2px 8px;border-radius:8px;cursor:grab}.menu li:hover{background:var(--soft)}.menu li.drag{opacity:.4}
+.menu label{display:flex;gap:10px;align-items:center;flex:1;min-height:36px;cursor:pointer}.menu label input{width:18px;height:18px;accent-color:#0f766e}.menu em{font-style:normal;font-size:11px;color:var(--mute)}
+.menu .mv{display:flex;gap:2px}.menu .mv button{min-height:30px;min-width:30px;padding:0 6px;border:0;background:none;color:var(--mute)}.menu .mv button:disabled{opacity:.25}
+.menu .addf{border-top:1px solid var(--line);margin-top:6px;padding:10px 8px 4px;display:grid;gap:8px}.menu .addf b{font-size:13px}
+.menu .addf input,.menu .addf select{font-size:15px;padding:7px 9px}
+.dtabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:0 0 14px}.dtabs button{border:0;background:none;border-radius:0;padding:8px 0;min-height:40px;color:var(--mute);border-bottom:2px solid transparent}.dtabs button.on{color:var(--ink);border-bottom-color:#0f766e;font-weight:600}
+.docs{list-style:none;margin:0;padding:0}.doc{display:flex;gap:12px;align-items:center;padding:10px 12px;border-bottom:1px solid var(--line)}.doc:last-child{border-bottom:0}
+.doc > div{flex:1}.doc b{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}.doc span{font-size:12.5px;color:var(--mute)}.docs .none{color:var(--mute);padding:10px 0}
+.doc .da{display:flex;gap:4px;flex-wrap:wrap;justify-content:end}.doc .da button{min-height:34px;padding:4px 10px;font-size:13px}
+.ic{flex:none;width:38px;height:42px;border-radius:7px;display:grid;place-items:center;font:700 10px/1 Inter,system-ui,sans-serif;font-style:normal;background:var(--soft2);color:var(--mute)}
+.ic.pdf{background:light-dark(#fde8e8,#3a1d1d);color:#c0392b}.ic.xls{background:light-dark(#e6f4ea,#173222);color:#1e7b3c}.ic.doc{background:light-dark(#e8f0fd,#1a2740);color:#2b5fc0}.ic.img{background:light-dark(#f3e8fd,#2c1d3a);color:#7b3fc0}.ic.note{background:var(--soft2);color:#0f766e;font-size:17px}
+.drop{margin-top:14px;border:1.5px dashed var(--border);border-radius:12px;padding:16px;text-align:center;color:var(--mute);font-size:14px;display:grid;gap:10px;justify-items:center}.drop.over{background:var(--soft2);border-color:#0f766e}.drop small{font-size:12.5px}
+.lnk{color:#0f766e;text-decoration:underline;cursor:pointer}button.link{border:0;background:none;color:#0f766e;text-decoration:underline;min-height:30px;padding:0 4px;font-size:13px}
+#noteEd{margin-top:14px}#noteEd textarea{min-height:240px}
+#drawer .hd .sub{color:var(--mute);font-size:13px}#drawer .x{border:0;font-size:18px;min-width:40px}
 main{max-width:1400px;margin:0 auto;padding:16px 20px 60px}
 .bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}
 .bar input[type=search]{flex:1 1 220px;width:auto}
 .bar select{width:auto}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
 .chip{min-height:36px;padding:4px 12px;border-radius:99px;font-size:14px}
-.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.chip.on{background:#0f766e;color:#fff;border-color:#0f766e}
+#tbl th{background:light-dark(#fbfefe,#112a2c)}#tbl tr:last-child td{border-bottom:0}#tblWrap{overflow:auto}
 .note{background:var(--soft);border-radius:10px;padding:10px 14px;margin-bottom:12px;font-size:14px;color:var(--mute)}
 .note.warn{color:var(--ink);border-left:4px solid var(--sky)}
 table{border-collapse:collapse;width:100%;font-size:14px}
-th{font-weight:600;text-align:left;color:var(--mute);font-size:13px;padding:8px 10px;border-bottom:2px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
+th{font-weight:600;text-align:left;color:var(--mute);font-size:12.5px;padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap;cursor:pointer;user-select:none}
 th[aria-sort=ascending]::after{content:" ▲";font-size:10px}th[aria-sort=descending]::after{content:" ▼";font-size:10px}
-td{padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft)}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}
+tbody tr{cursor:pointer}tbody tr:hover{background:var(--soft2)}
 td .sub{display:block;color:var(--mute);font-size:13px}
 .nm{font-weight:600}
 .tier{display:inline-flex;align-items:center;gap:6px;font-size:13px;white-space:nowrap}
@@ -212,34 +234,29 @@ form .f span{font-weight:500}
 <div id="app" hidden>
 <header>
   <div class="top">
-    <div>
-      <h1>Anchorline</h1>
-      <div class="who" id="who"></div>
-    </div>
-    <div class="kpis" id="kpis"></div>
+    <a class="logo" href="#table"><i><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="5" r="2.5"/><path d="M12 7.5V21M7 11h10M4.5 14a7.5 7.5 0 0 0 15 0"/></svg></i>Anchorline</a>
+    <nav id="tabs">
+      <a href="#table" data-v="table">Prospects</a>
+      <a href="#map" data-v="map">Map</a>
+      <a href="#calls" data-v="calls">Calls</a>
+      <a href="#docs" data-v="docs">Documents</a>
+    </nav>
+    <a class="me" href="#account" data-v="account" title="Account and data"><span id="who"></span><i aria-hidden="true">⚙</i></a>
   </div>
-  <nav id="tabs">
-    <a href="#table" data-v="table">Prospects</a>
-    <a href="#map" data-v="map">Map</a>
-    <a href="#calls" data-v="calls">Call log</a>
-    <a href="#account" data-v="account">Account &amp; data</a>
-  </nav>
 </header>
 <main>
   <div id="banner" class="note warn" hidden></div>
 
   <section id="v-table" hidden>
-    <div class="bar">
-      <input type="search" id="q" placeholder="Search name, company, email, city, call notes">
+    <div class="bar tools">
+      <input type="search" id="q" placeholder="Search prospects">
       <select id="fStage" aria-label="Stage"></select>
-      <button class="pri" id="addBtn">Add prospect</button>
+      <span class="colwrap"><button id="colBtn" aria-haspopup="true">Columns</button><div id="colMenu" class="menu" hidden></div></span>
+      <button class="pri" id="addBtn">+ Add prospect</button>
     </div>
+    <p class="sumr" id="kpis"></p>
     <div class="bar chips" id="tierChips"></div>
-    <div class="scroll"><table class="stack" id="tbl"><thead><tr>
-      <th data-k="name">Name</th><th data-k="tier">Tier</th><th data-k="stage">Stage</th><th data-k="phone">Phone</th>
-      <th data-k="place">Location</th><th data-k="lastCall">Last call</th><th data-k="calls" class="num">Calls</th>
-      <th data-k="last">Last contact</th><th data-k="follow">Follow-up</th><th data-k="value" class="num">Value</th>
-    </tr></thead><tbody></tbody></table></div>
+    <div class="card scroll" id="tblWrap"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
     <div id="tblEmpty" class="empty" hidden></div>
   </section>
 
@@ -273,6 +290,12 @@ form .f span{font-weight:500}
         <div id="callEmpty" class="empty" hidden><h2>No calls logged yet</h2>Calls you log here show up in the Prospects table and on each contact.</div>
       </div>
     </div>
+  </section>
+
+  <section id="v-docs" hidden>
+    <div class="bar tools"><input type="search" id="dq" placeholder="Search documents"></div>
+    <div class="card"><ul class="docs" id="docList"></ul></div>
+    <div id="docEmpty" class="empty" hidden><h2>No documents yet</h2>Open a prospect and use its Documents tab to upload a file or write a new document.</div>
   </section>
 
   <section id="v-account" class="set" hidden>
@@ -320,14 +343,14 @@ form .f span{font-weight:500}
 </div>
 <div id="scrim" hidden></div>
 <aside id="drawer" aria-hidden="true" aria-label="Prospect details">
-  <div class="hd"><h2 id="dTitle">Prospect</h2><button id="dClose" aria-label="Close">Close</button></div>
+  <div class="hd"><div><h2 id="dTitle">Prospect</h2><div class="sub" id="dSub"></div></div><button id="dClose" class="x" aria-label="Close">✕</button></div>
   <div class="bd" id="dBody"></div>
 </aside>
 
 <script src="config.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.2/dist/umd/supabase.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/leaflet@1.9.4/dist/leaflet.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/topojson-client@3.1.0/dist/topojson-client.min.js"></script>
+<script src="vendor/supabase.js"></script>
+<script src="vendor/leaflet.js"></script>
+<script src="vendor/topojson-client.min.js"></script>
 <script>
 {
 const DAY = 864e5;
@@ -341,7 +364,7 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const nowISO = () => new Date().toISOString();
 
-const S = { p: {}, c: {}, settings: { outlook: "work" }, view: "table", q: "", tier: "all", stage: "", sort: "last", dir: -1, cq: "", co: "", open: null, placing: null, loaded: false };
+const S = { p: {}, c: {}, d: {}, dq: "", dtab: "details", settings: { outlook: "work" }, view: "table", q: "", tier: "all", stage: "", sort: "last", dir: -1, cq: "", co: "", open: null, placing: null, loaded: false };
 
 /* ---------- storage: encrypted account (Supabase) or this browser only ---------- */
 const CFG = window.CRM_CONFIG || {};
@@ -419,16 +442,16 @@ async function cloudPut(kind, id, obj) {
   } catch (e) { toast("Couldn't save: " + (e.message || e)); }
 }
 async function cloudLoad() {
-  const p = {}, c = {}; let settings = null;
+  const p = {}, c = {}, dd = {}; let settings = null;
   for (let from = 0; ; from += 1000) {
     const { data, error } = await sb.from("vault").select("kind,id,iv,data").range(from, from + 999);
     if (error) throw error;
     for (const row of data) {
-      try { const v = await open_(row); if (row.kind === "p") p[row.id] = v; else if (row.kind === "c") c[row.id] = v; else if (row.id === "settings") settings = v; } catch (e) { /* unreadable row: skip */ }
+      try { const v = await open_(row); if (row.kind === "p") p[row.id] = v; else if (row.kind === "c") c[row.id] = v; else if (row.kind === "d") dd[row.id] = v; else if (row.id === "settings") settings = v; } catch (e) { /* unreadable row: skip */ }
     }
     if (data.length < 1000) break;
   }
-  S.p = p; S.c = c; S.settings = Object.assign({ outlook: "work" }, settings || {});
+  S.p = p; S.c = c; S.d = dd; S.settings = Object.assign({ outlook: "work" }, settings || {});
 }
 
 /* after Supabase says who you are: get or create your encryption key, then load */
@@ -454,6 +477,7 @@ async function afterLogin(pw, remember) {
     const lp = local.read("p"), lc = local.read("c"), ls = local.read("settings");
     for (const v of Object.values(lp)) await cloudPut("p", v.id, v);
     for (const v of Object.values(lc)) await cloudPut("c", v.id, v);
+    for (const v of Object.values(local.read("d"))) { await cloudPut("d", v.id, v); if (v.type === "file") { const b = await idb.get("file:" + v.id); if (b) await blobs.put(v, new Uint8Array(b)); } }
     if (ls && ls.outlook) await cloudPut("s", "settings", ls);
     pendingMigrate = false;
   }
@@ -464,12 +488,12 @@ async function afterLogin(pw, remember) {
 function enterApp() {
   $("gate").hidden = true; $("app").hidden = false;
   S.loaded = true;
-  $("who").textContent = mode === "cloud" ? "Signed in as " + (cloudUser && cloudUser.email || "") + " · encrypted" : "This computer only · nothing is sent anywhere";
+  $("who").textContent = mode === "cloud" ? (cloudUser && cloudUser.email || "Account") : "This computer only";
   banner(""); renderAll();
 }
 function useLocal() {
   mode = "local"; localStorage.setItem("crm:mode", "local");
-  S.p = local.read("p"); S.c = local.read("c");
+  S.p = local.read("p"); S.c = local.read("c"); S.d = local.read("d");
   S.settings = Object.assign({ outlook: "work" }, local.read("settings"));
   enterApp();
 }
@@ -567,7 +591,7 @@ async function boot() {
 async function signOut() {
   if (mode === "cloud") { if (cloudUser) await idb.del("dek:" + cloudUser.id); await sb.auth.signOut(); }
   DEK = null; cloudUser = null; mode = null; localStorage.removeItem("crm:mode");
-  S.p = {}; S.c = {}; S.loaded = false; closeDrawer(); gate("welcome");
+  S.p = {}; S.c = {}; S.d = {}; S.loaded = false; closeDrawer(); gate("welcome");
 }
 function download(name, text, type) {
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
@@ -634,48 +658,65 @@ function renderKpis() {
   const due = ps.filter((p) => isDue(p) || isStale(p)).length;
   const week = Object.values(S.c).filter((c) => daysSince(c.at) < 7).length;
   const pipe = open.reduce((s, p) => s + (+p.value || 0), 0);
-  $("kpis").innerHTML = [
-    [ps.length, "prospects"], [due, "need attention", due ? "hot" : ""], [week, "calls this week"], [money(pipe) || "$0", "open pipeline"]
-  ].map(([b, s, c]) => `<div class="kpi ${c || ""}"><b>${esc(b)}</b><span>${esc(s)}</span></div>`).join("");
+  $("kpis").innerHTML = `${ps.length} prospect${ps.length === 1 ? "" : "s"} · ${due ? `<a href="#" data-t-go="attention" class="hot">${due} need${due === 1 ? "s" : ""} attention</a>` : "0 need attention"} · ${week} call${week === 1 ? "" : "s"} this week · ${esc(money(pipe) || "$0")} open pipeline`;
 }
 
 /* ---------- table ---------- */
 function tierCell(t) { return `<span class="tier" style="--c:var(--t-${esc(t || "")})"><i></i>${esc(TL[t || ""])}</span>`; }
+const COLS = {
+  name: { l: "Name", on: 1, cell: (p) => `<span class="nm">${esc(p.name)}</span>${p.sample ? '<span class="sub">Sample</span>' : ""}`, key: (p) => (p.name || "").toLowerCase(), asc: 1 },
+  company: { l: "Company", on: 1, cell: (p) => `${esc(p.company)}<span class="sub">${esc(p.title)}</span>`, key: (p) => (p.company || "~").toLowerCase(), asc: 1 },
+  email: { l: "Email", on: 0, cell: (p) => esc(p.email), key: (p) => p.email || "~", asc: 1 },
+  phone: { l: "Phone", on: 0, cell: (p) => esc(p.phone), key: (p) => p.phone || "~", asc: 1 },
+  tier: { l: "Tier", on: 1, cell: (p) => tierCell(p.tier), key: (p) => TIERS.indexOf(p.tier || ""), asc: 1 },
+  stage: { l: "Stage", on: 1, cell: (p) => `<span class="stage">${esc(p.stage || "Lead")}</span>`, key: (p) => STAGES.indexOf(p.stage || "Lead"), asc: 1 },
+  place: { l: "Location", on: 0, cell: (p) => esc(place(p)), key: (p) => place(p).toLowerCase() || "~", asc: 1 },
+  lastCall: { l: "Last call", on: 1, cell: (p) => { const lc = lastCall(p); return lc ? `${esc(lc.outcome)} · ${esc(fmtD(lc.at))}<span class="sub">${esc((lc.notes || "").slice(0, 60))}${(lc.notes || "").length > 60 ? "…" : ""}</span>` : ""; }, key: (p) => (lastCall(p) || {}).at || "" },
+  calls: { l: "Calls", on: 0, num: 1, cell: (p) => callsOf(p.id).length || "", key: (p) => callsOf(p.id).length },
+  docs: { l: "Documents", on: 0, num: 1, cell: (p) => docsOf(p.id).length || "", key: (p) => docsOf(p.id).length },
+  last: { l: "Last contact", on: 1, cell: (p) => esc(agoTxt(lastContact(p))), cls: (p) => isStale(p) ? "late" : "", key: (p) => lastContact(p) || "" },
+  follow: { l: "Follow-up", on: 1, cell: (p) => `${esc(fmtD(p.followUp))}<span class="sub">${esc(p.followNote)}</span>`, cls: (p) => isDue(p) ? "late" : "", key: (p) => p.followUp || "~", asc: 1 },
+  value: { l: "Value", on: 1, num: 1, cell: (p) => esc(money(p.value)), key: (p) => +p.value || 0 },
+  created: { l: "Added", on: 0, cell: (p) => esc(fmtD(p.created)), key: (p) => p.created || "" }
+};
+const FTYPES = { text: "Text", number: "Number", date: "Date", link: "Link" };
+function fieldCol(f) {
+  const v = (p) => (p.f || {})[f.id] ?? "";
+  return { l: f.label, on: 1, custom: f.id, num: f.type === "number" ? 1 : 0, asc: 1,
+    cell: (p) => { const x = v(p); if (!x) return ""; if (f.type === "date") return esc(fmtD(x + "T12:00:00")); if (f.type === "link" && /^https:\/\//i.test(x)) return `<a href="${esc(x)}" target="_blank" rel="noopener">${esc(x.replace(/^https:\/\/(www\.)?/i, "").slice(0, 40))}</a>`; if (f.type === "number") return esc(Number(x).toLocaleString()); return esc(x); },
+    key: (p) => f.type === "number" ? (+v(p) || 0) : String(v(p) || "~").toLowerCase() };
+}
+function allCols() {
+  const reg = Object.assign({}, COLS);
+  for (const f of S.settings.fields || []) reg["f:" + f.id] = fieldCol(f);
+  const saved = (S.settings.columns || []).filter((c) => reg[c.k]);
+  const seen = new Set(saved.map((c) => c.k));
+  const list = saved.concat(Object.keys(reg).filter((k) => !seen.has(k)).map((k) => ({ k, on: reg[k].on })));
+  return list.map((c) => Object.assign({ k: c.k, on: !!c.on }, { def: reg[c.k] }));
+}
+const shownCols = () => allCols().filter((c) => c.on);
+async function saveCols(list) { S.settings.columns = list.map((c) => ({ k: c.k, on: c.on ? 1 : 0 })); renderTable(); renderColMenu(); await store.saveSettings(); }
+
 function filtered() {
   const q = S.q.toLowerCase();
   let ps = Object.values(S.p);
   if (S.tier === "attention") ps = ps.filter((p) => isDue(p) || isStale(p));
   else if (S.tier !== "all") ps = ps.filter((p) => (p.tier || "") === S.tier);
   if (S.stage) ps = ps.filter((p) => (p.stage || "Lead") === S.stage);
-  if (q) ps = ps.filter((p) => [p.name, p.company, p.email, p.city, p.state, p.phone, p.notes, ...callsOf(p.id).map((c) => c.notes)].some((v) => String(v || "").toLowerCase().includes(q)));
-  const key = {
-    name: (p) => (p.name || "").toLowerCase(), tier: (p) => TIERS.indexOf(p.tier || ""), stage: (p) => STAGES.indexOf(p.stage || "Lead"),
-    phone: (p) => p.phone || "~", place: (p) => place(p).toLowerCase() || "~", lastCall: (p) => (lastCall(p) || {}).at || "",
-    calls: (p) => callsOf(p.id).length, last: (p) => lastContact(p) || "", follow: (p) => p.followUp || "~", value: (p) => +p.value || 0
-  }[S.sort];
+  if (q) ps = ps.filter((p) => [p.name, p.company, p.email, p.city, p.state, p.phone, p.notes, ...Object.values(p.f || {}), ...callsOf(p.id).map((c) => c.notes), ...docsOf(p.id).map((d) => d.name)].some((v) => String(v || "").toLowerCase().includes(q)));
+  const col = allCols().find((c) => c.k === S.sort) || { def: COLS.last };
+  const key = col.def.key;
   return ps.sort((a, b) => { const x = key(a), y = key(b); return (x < y ? -1 : x > y ? 1 : 0) * S.dir || (a.name || "").localeCompare(b.name || ""); });
 }
 function renderTable() {
   const counts = { all: 0, attention: 0 }; for (const t of TIERS) counts[t] = 0;
   for (const p of Object.values(S.p)) { counts.all++; counts[p.tier || ""]++; if (isDue(p) || isStale(p)) counts.attention++; }
   $("tierChips").innerHTML = [["all", "All"], ["attention", "Needs attention"], ...TIERS.map((t) => [t, TL[t]])]
-    .map(([k, l]) => `<button class="chip ${S.tier === k ? "on" : ""}" data-t="${esc(k)}">${esc(l)} ${counts[k] ? "· " + counts[k] : ""}</button>`).join("");
-  document.querySelectorAll("#tbl th").forEach((th) => th.setAttribute("aria-sort", th.dataset.k === S.sort ? (S.dir > 0 ? "ascending" : "descending") : "none"));
+    .map(([k, l]) => `<button class="chip ${S.tier === k ? "on" : ""}" data-t="${esc(k)}">${esc(l)}${counts[k] ? " · " + counts[k] : ""}</button>`).join("");
+  const cols = shownCols();
+  $("tbl").querySelector("thead").innerHTML = "<tr>" + cols.map((c) => `<th data-k="${esc(c.k)}" class="${c.def.num ? "num" : ""}" aria-sort="${c.k === S.sort ? (S.dir > 0 ? "ascending" : "descending") : "none"}">${esc(c.def.l)}</th>`).join("") + "</tr>";
   const rows = filtered();
-  $("tbl").querySelector("tbody").innerHTML = rows.map((p) => {
-    const lc = lastCall(p), n = callsOf(p.id).length, last = lastContact(p);
-    return `<tr data-id="${esc(p.id)}">
-      <td><span class="nm">${esc(p.name)}</span><span class="sub">${esc([p.title, p.company].filter(Boolean).join(", "))}</span><span class="sub">${esc(p.email)}</span></td>
-      <td>${tierCell(p.tier)}</td>
-      <td><span class="stage">${esc(p.stage || "Lead")}</span>${p.sample ? '<span class="sub">Sample</span>' : ""}</td>
-      <td>${esc(p.phone)}</td>
-      <td>${esc(place(p))}</td>
-      <td>${lc ? `<span class="callchip">${esc(lc.outcome)}</span>${esc(fmtD(lc.at))}<span class="sub">${esc((lc.notes || "").slice(0, 70))}${(lc.notes || "").length > 70 ? "…" : ""}</span>` : ""}</td>
-      <td class="num">${n || ""}</td>
-      <td class="${isStale(p) ? "late" : ""}" title="${isStale(p) ? esc(`Over ${STALE[p.tier]} days for ${TL[p.tier]}`) : ""}">${esc(agoTxt(last))}</td>
-      <td class="${isDue(p) ? "late" : ""}">${esc(fmtD(p.followUp))}<span class="sub">${esc(p.followNote)}</span></td>
-      <td class="num">${esc(money(p.value))}</td></tr>`;
-  }).join("");
+  $("tbl").querySelector("tbody").innerHTML = rows.map((p) => `<tr data-id="${esc(p.id)}">` + cols.map((c) => `<td data-l="${esc(c.def.l)}" class="${c.def.num ? "num " : ""}${c.def.cls ? c.def.cls(p) : ""}">${c.def.cell(p)}</td>`).join("") + "</tr>").join("");
   const em = $("tblEmpty");
   if (!S.loaded) { em.hidden = false; em.innerHTML = "<h2>Loading your prospects…</h2>"; }
   else if (!Object.keys(S.p).length) {
@@ -683,25 +724,163 @@ function renderTable() {
     em.innerHTML = `<h2>Start your prospect list</h2>Add people one at a time, import a CSV from Outlook, or try it with sample data first.<div class="bar"><button class="pri" data-act="add">Add prospect</button><a class="btn" href="#account">Import from Outlook</a><button data-act="sample">Load sample prospects</button></div>`;
   } else if (!rows.length) { em.hidden = false; em.innerHTML = "No prospects match these filters."; }
   else em.hidden = true;
+  $("tblWrap").hidden = !Object.keys(S.p).length;
+}
+let dragK = null;
+function renderColMenu() {
+  const m = $("colMenu"); if (m.hidden) return;
+  const list = allCols();
+  m.innerHTML = `<div class="mh">Show columns <span>Drag to reorder</span></div><ul>` + list.map((c, i) => `<li draggable="true" data-k="${esc(c.k)}">
+      <label><input type="checkbox" ${c.on ? "checked" : ""} ${c.k === "name" ? "disabled" : ""}> ${esc(c.def.l)}${c.def.custom ? ' <em>custom</em>' : ""}</label>
+      <span class="mv"><button data-mv="-1" aria-label="Move up" ${i ? "" : "disabled"}>↑</button><button data-mv="1" aria-label="Move down" ${i < list.length - 1 ? "" : "disabled"}>↓</button>${c.def.custom ? `<button data-rmf="${esc(c.def.custom)}" aria-label="Delete field">✕</button>` : ""}</span></li>`).join("") +
+    `</ul><form id="fieldForm" class="addf"><b>Add a custom field</b><div class="row2"><input name="label" placeholder="Field name, e.g. Industry" required maxlength="40"><select name="type">${Object.entries(FTYPES).map(([k, v]) => `<option value="${k}">${v}</option>`).join("")}</select></div><button type="submit">Add field</button></form>`;
+}
+function wireColMenu() {
+  const m = $("colMenu");
+  $("colBtn").onclick = (e) => { e.stopPropagation(); m.hidden = !m.hidden; $("colBtn").classList.toggle("on", !m.hidden); renderColMenu(); };
+  document.addEventListener("click", (e) => { if (!m.hidden && e.target.isConnected && !m.contains(e.target) && e.target !== $("colBtn")) { m.hidden = true; $("colBtn").classList.remove("on"); } });
+  m.addEventListener("change", (e) => { const li = e.target.closest("li[data-k]"); if (!li || e.target.type !== "checkbox") return; const list = allCols(); list.find((c) => c.k === li.dataset.k).on = e.target.checked; saveCols(list); });
+  m.addEventListener("click", async (e) => {
+    const mv = e.target.closest("[data-mv]"), rm = e.target.closest("[data-rmf]");
+    if (mv) { const list = allCols(), i = list.findIndex((c) => c.k === mv.closest("li").dataset.k), j = i + +mv.dataset.mv; [list[i], list[j]] = [list[j], list[i]]; saveCols(list); }
+    if (rm) {
+      if (rm.dataset.armed !== "1") { rm.dataset.armed = "1"; rm.textContent = "Delete?"; return; }
+      S.settings.fields = (S.settings.fields || []).filter((f) => f.id !== rm.dataset.rmf); saveCols(allCols()); toast("Field removed");
+    }
+  });
+  m.addEventListener("submit", (e) => {
+    e.preventDefault(); const f = e.target.elements;
+    const fd = { id: uid(), label: f.label.value.trim(), type: f.type.value };
+    S.settings.fields = (S.settings.fields || []).concat(fd);
+    const list = allCols(); saveCols(list); toast(`Added "${fd.label}". Fill it in on each prospect.`);
+  });
+  m.addEventListener("dragstart", (e) => { const li = e.target.closest("li[data-k]"); if (li) { dragK = li.dataset.k; li.classList.add("drag"); } });
+  m.addEventListener("dragover", (e) => { if (dragK) e.preventDefault(); });
+  m.addEventListener("drop", (e) => {
+    e.preventDefault(); const li = e.target.closest("li[data-k]"); if (!li || !dragK || li.dataset.k === dragK) return (dragK = null);
+    const list = allCols(), from = list.findIndex((c) => c.k === dragK), item = list.splice(from, 1)[0];
+    list.splice(list.findIndex((c) => c.k === li.dataset.k) + (from <= list.findIndex((c) => c.k === li.dataset.k) ? 1 : 0), 0, item);
+    dragK = null; saveCols(list);
+  });
+  m.addEventListener("dragend", () => { dragK = null; });
+}
+
+/* ---------- documents ---------- */
+const MAXFILE = 15 * 1024 * 1024;
+const docsOf = (pid) => Object.values(S.d).filter((d) => d.pid === pid).sort((a, b) => (b.updated || b.created).localeCompare(a.updated || a.created));
+const blobs = {
+  path: (d) => `${cloudUser.id}/${d.id}`,
+  async put(d, bytes) {
+    if (mode === "cloud") {
+      const iv = rand(12), ct = await crypto.subtle.encrypt({ name: "AES-GCM", iv }, DEK, bytes);
+      const { error } = await sb.storage.from("docs").upload(this.path(d), new Blob([iv, ct]), { upsert: true, contentType: "application/octet-stream" });
+      if (error) throw error;
+    } else await idb.set("file:" + d.id, bytes);
+  },
+  async get(d) {
+    if (mode === "cloud") {
+      const { data, error } = await sb.storage.from("docs").download(this.path(d)); if (error) throw error;
+      const u = new Uint8Array(await data.arrayBuffer());
+      return new Uint8Array(await crypto.subtle.decrypt({ name: "AES-GCM", iv: u.slice(0, 12) }, DEK, u.slice(12)));
+    }
+    const v = await idb.get("file:" + d.id); if (!v) throw new Error("That file isn't on this computer."); return new Uint8Array(v);
+  },
+  async del(d) { try { if (mode === "cloud") await sb.storage.from("docs").remove([this.path(d)]); else await idb.del("file:" + d.id); } catch (e) {} }
+};
+const kb = (n) => n > 1048576 ? (n / 1048576).toFixed(1) + " MB" : Math.max(1, Math.round(n / 1024)) + " KB";
+function docIcon(d) {
+  if (d.type === "note") return `<i class="ic note" aria-hidden="true">✎</i>`;
+  const ext = (d.name.split(".").pop() || "").toUpperCase().slice(0, 4);
+  const cls = /PDF/.test(ext) ? "pdf" : /XLS|CSV/.test(ext) ? "xls" : /DOC|TXT|RTF/.test(ext) ? "doc" : /PNG|JPE?G|GIF|WEBP|HEIC/.test(ext) ? "img" : "";
+  return `<i class="ic ${cls}" aria-hidden="true">${esc(ext || "FILE")}</i>`;
+}
+function docRow(d, withWho) {
+  const p = S.p[d.pid];
+  return `<li class="doc" data-doc="${esc(d.id)}">${docIcon(d)}<div><b>${esc(d.name)}</b><span>${d.type === "note" ? "Written " + esc(fmtD(d.created)) + (d.updated && d.updated !== d.created ? " · edited " + esc(agoTxt(d.updated).toLowerCase()) : "") : "Uploaded " + esc(fmtD(d.created)) + " · " + esc(kb(d.size || 0))}${withWho && p ? ` · <a href="#" data-open="${esc(p.id)}" data-tab="docs">${esc(p.name)}</a>` : ""}</span></div>
+    <span class="da">${d.type === "note" ? `<button data-dopen="${esc(d.id)}">Open</button>` : `<button data-dopen="${esc(d.id)}">Open</button><button data-ddl="${esc(d.id)}">Download</button>`}<button data-ddel="${esc(d.id)}" class="danger" aria-label="Delete">Delete</button></span></li>`;
+}
+function docsSection(p) {
+  const ds = docsOf(p.id);
+  return `<ul class="docs">${ds.map((d) => docRow(d)).join("") || '<li class="none">No documents yet.</li>'}</ul>
+    <div class="drop" id="drop"><span>Drop files here or <label for="docFile" class="lnk">browse</label></span><input type="file" id="docFile" multiple hidden>
+    <div><button type="button" data-act="newnote">+ New document</button></div><small>Up to 15 MB each. Files are encrypted before upload.</small></div>
+    <form id="noteEd" class="card" hidden></form>`;
+}
+async function addFiles(pid, files) {
+  for (const file of files) {
+    if (file.size > MAXFILE) { toast(`${file.name} is over 15 MB, so it wasn't added.`); continue; }
+    const d = { id: uid(), pid, type: "file", name: file.name, mime: file.type || "application/octet-stream", size: file.size, created: nowISO() };
+    toast("Adding " + file.name + "…");
+    try { await blobs.put(d, new Uint8Array(await file.arrayBuffer())); await store.put("d", d); toast(file.name + " added"); }
+    catch (e) { toast("Couldn't add " + file.name + ": " + (e.message || e)); }
+  }
+  if (S.open === pid) openDrawer(pid, "docs");
+}
+function noteEditor(pid, d) {
+  const f = $("noteEd"); f.hidden = false;
+  f.innerHTML = `<label class="f"><span>Title</span><input name="name" required maxlength="120"></label><label class="f"><span>Document</span><textarea name="body" rows="12"></textarea></label>
+    <div class="bar"><button class="pri" type="submit">Save document</button><button type="button" data-ncancel>Cancel</button></div>`;
+  f.elements.name.value = d ? d.name : ""; f.elements.body.value = d ? d.body || "" : "";
+  f.querySelector("[data-ncancel]").onclick = () => { f.hidden = true; };
+  f.onsubmit = async (e) => {
+    e.preventDefault();
+    const n = Object.assign({}, d || { id: uid(), pid, type: "note", created: nowISO() }, { name: f.elements.name.value.trim(), body: f.elements.body.value, updated: nowISO() });
+    await store.put("d", n); toast("Document saved"); openDrawer(pid, "docs");
+  };
+  f.scrollIntoView({ behavior: "smooth", block: "start" }); f.elements[d ? "body" : "name"].focus();
+}
+async function openDoc(id, dl) {
+  const d = S.d[id]; if (!d) return;
+  if (d.type === "note" && !dl) {
+    if (S.view === "docs") { openDrawer(d.pid, "docs"); setTimeout(() => noteEditor(d.pid, d), 0); } else noteEditor(d.pid, d);
+    return;
+  }
+  try {
+    const bytes = d.type === "note" ? te.encode(d.body || "") : await blobs.get(d);
+    const url = URL.createObjectURL(new Blob([bytes], { type: d.type === "note" ? "text/plain" : d.mime }));
+    if (dl || !/^(image\/|application\/pdf|text\/)/.test(d.mime || "")) { const a = document.createElement("a"); a.href = url; a.download = d.type === "note" ? d.name + ".txt" : d.name; document.body.appendChild(a); a.click(); a.remove(); }
+    else window.open(url, "_blank", "noopener");
+    setTimeout(() => URL.revokeObjectURL(url), 60000);
+  } catch (e) { toast("Couldn't open it: " + (e.message || e)); }
+}
+async function delDoc(id, btn) {
+  const d = S.d[id]; if (!d) return;
+  if (btn.dataset.armed !== "1") { btn.dataset.armed = "1"; btn.textContent = "Tap again"; setTimeout(() => { btn.dataset.armed = ""; btn.textContent = "Delete"; }, 4000); return; }
+  if (d.type === "file") await blobs.del(d);
+  await store.del("d", id); toast("Document deleted");
+  if (S.open === d.pid) openDrawer(d.pid, "docs");
+}
+function renderDocs() {
+  const q = S.dq.toLowerCase();
+  const ds = Object.values(S.d).filter((d) => !q || [d.name, d.body, (S.p[d.pid] || {}).name, (S.p[d.pid] || {}).company].some((v) => String(v || "").toLowerCase().includes(q)))
+    .sort((a, b) => (b.updated || b.created).localeCompare(a.updated || a.created));
+  $("docList").innerHTML = ds.map((d) => docRow(d, true)).join("");
+  $("docEmpty").hidden = ds.length > 0;
 }
 
 /* ---------- drawer: one prospect ---------- */
 const fld = (k, label, type = "text", attrs = "") => `<label class="f"><span>${label}</span><input name="${k}" type="${type}" ${attrs}></label>`;
-function openDrawer(id) {
+function openDrawer(id, tab) {
   const isNew = !id;
   const p = isNew ? { id: uid(), name: "", tier: "", stage: "Lead", created: nowISO() } : S.p[id];
   if (!p) return;
+  if (S.open !== p.id) S.dtab = "details";
+  if (tab) S.dtab = tab;
+  if (isNew) S.dtab = "details";
   S.open = p.id;
   $("dTitle").textContent = isNew ? "New prospect" : p.name;
-  const calls = isNew ? [] : callsOf(p.id);
+  $("dSub").textContent = isNew ? "" : [p.title, p.company].filter(Boolean).join(" · ");
+  const calls = isNew ? [] : callsOf(p.id), docs = isNew ? [] : docsOf(p.id);
+  const fields = S.settings.fields || [];
   $("dBody").innerHTML = `
     ${isNew ? "" : `<div class="acts">
-      ${p.email ? `<a class="btn out" target="_blank" rel="noopener" href="${esc(mailLink(p))}">Email in Outlook</a>` : ""}
-      <a class="btn out" id="dCal" target="_blank" rel="noopener" href="${esc(calLink(p, p.followUp, p.followNote))}">Follow-up in Outlook</a>
-      ${p.phone ? `<a class="btn" href="${esc(telLink(p.phone))}">Call ${esc(p.phone)}</a>` : ""}
-      <button data-act="logcall">Log a call</button>
-    </div>`}
-    <form id="pForm">
+      ${p.email ? `<a class="btn" target="_blank" rel="noopener" href="${esc(mailLink(p))}">Email in Outlook</a>` : ""}
+      <a class="btn" id="dCal" target="_blank" rel="noopener" href="${esc(calLink(p, p.followUp, p.followNote))}">Follow-up</a>
+      ${p.phone ? `<a class="btn" href="${esc(telLink(p.phone))}">Call</a>` : ""}
+      <button data-act="logcall">Log call</button>
+    </div>
+    <div class="dtabs" role="tablist">${[["details", "Details"], ["calls", `Calls (${calls.length})`], ["docs", `Documents (${docs.length})`]].map(([k, l]) => `<button role="tab" data-dtab="${k}" aria-selected="${S.dtab === k}" class="${S.dtab === k ? "on" : ""}">${l}</button>`).join("")}</div>`}
+    <form id="pForm" ${S.dtab === "details" ? "" : "hidden"}>
       ${fld("name", "Name", "text", "required")}
       <div class="row2">${fld("company", "Company")}${fld("title", "Job title")}</div>
       <div class="row2">${fld("email", "Email", "email")}${fld("phone", "Phone", "tel")}</div>
@@ -710,23 +889,25 @@ function openDrawer(id) {
         <label class="f"><span>Stage</span><select name="stage">${STAGES.map((s) => `<option>${s}</option>`).join("")}</select></label>
       </div>
       ${fld("value", "Deal value (USD)", "number", 'min="0" step="100"')}
+      ${fields.map((f) => `<label class="f"><span>${esc(f.label)}</span><input name="f:${esc(f.id)}" type="${f.type === "number" ? "number" : f.type === "date" ? "date" : f.type === "link" ? "url" : "text"}" ${f.type === "link" ? 'placeholder="https://"' : ""}></label>`).join("")}
       ${fld("address", "Street address")}
       <div class="row3">${fld("city", "City")}${fld("state", "State")}${fld("zip", "ZIP")}</div>
-      <div class="sub" style="font-size:13px;color:var(--mute);margin:-4px 0 10px" id="geoMsg">${p.lat != null ? (p.pinned ? "Placed by hand on the map." : "On the map.") : "Not on the map yet."} <button type="button" data-act="pin" style="min-height:32px;font-size:13px;padding:2px 10px">${p.pinned ? "Move pin" : "Place on map by hand"}</button></div>
+      <div class="sub" style="margin:-4px 0 10px" id="geoMsg">${p.lat != null ? (p.pinned ? "Placed by hand on the map." : "On the map.") : "Not on the map yet."} <button type="button" class="link" data-act="pin">${p.pinned ? "Move pin" : "Place on map by hand"}</button></div>
       <div class="row2">${fld("followUp", "Next follow-up", "datetime-local")}${fld("followNote", "Follow-up note")}</div>
       <div class="bar">${[3, 7, 14, 30].map((d) => `<button type="button" class="chip" data-days="${d}">${d === 7 ? "1 week" : d === 14 ? "2 weeks" : d === 30 ? "1 month" : d + " days"}</button>`).join("")}<button type="button" class="chip" data-days="0">Clear</button></div>
       <label class="f"><span>Notes</span><textarea name="notes"></textarea></label>
-      <div class="bar"><button class="pri" type="submit">${isNew ? "Add prospect" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete</button>'}</div>
+      <div class="bar"><button class="pri" type="submit">${isNew ? "Add prospect" : "Save changes"}</button>${isNew ? "" : '<button type="button" class="danger" data-act="del">Delete prospect</button>'}</div>
     </form>
-    ${isNew ? "" : `<section><h3>Calls (${calls.length})</h3>
+    ${isNew ? "" : `<section data-pane="calls" ${S.dtab === "calls" ? "" : "hidden"}>
       <form id="dCallForm" hidden></form>
-      <ul class="log">${calls.map(callItem).join("") || '<li style="display:block;color:var(--mute)">No calls yet.</li>'}</ul></section>`}`;
+      <ul class="log">${calls.map(callItem).join("") || '<li style="display:block;color:var(--mute)">No calls yet. Use Log call above.</li>'}</ul></section>
+      <section data-pane="docs" ${S.dtab === "docs" ? "" : "hidden"}>${docsSection(p)}</section>`}`;
   const f = $("pForm");
-  for (const el of f.elements) if (el.name) el.value = el.name === "followUp" ? (p.followUp ? toLocal(new Date(p.followUp)) : "") : (p[el.name] ?? "");
+  for (const el of f.elements) if (el.name) el.value = el.name === "followUp" ? (p.followUp ? toLocal(new Date(p.followUp)) : "") : el.name.startsWith("f:") ? ((p.f || {})[el.name.slice(2)] ?? "") : (p[el.name] ?? "");
   f.onsubmit = async (e) => {
     e.preventDefault();
-    const next = Object.assign({}, p);
-    for (const el of f.elements) if (el.name) next[el.name] = el.value.trim();
+    const next = Object.assign({}, p, { f: Object.assign({}, p.f || {}) });
+    for (const el of f.elements) if (el.name) { if (el.name.startsWith("f:")) next.f[el.name.slice(2)] = el.value.trim(); else next[el.name] = el.value.trim(); }
     next.followUp = f.elements.followUp.value ? new Date(f.elements.followUp.value).toISOString() : "";
     next.email = next.email.toLowerCase();
     next.updated = nowISO();
@@ -741,6 +922,13 @@ function openDrawer(id) {
   f.elements.followUp.oninput = f.elements.followNote.oninput = () => {
     const a = $("dCal"); if (a) a.href = calLink(p, f.elements.followUp.value ? new Date(f.elements.followUp.value).toISOString() : "", f.elements.followNote.value);
   };
+  const drop = $("drop");
+  if (drop) {
+    $("docFile").onchange = (e) => { addFiles(p.id, [...e.target.files]); e.target.value = ""; };
+    drop.ondragover = (e) => { e.preventDefault(); drop.classList.add("over"); };
+    drop.ondragleave = () => drop.classList.remove("over");
+    drop.ondrop = (e) => { e.preventDefault(); drop.classList.remove("over"); addFiles(p.id, [...e.dataTransfer.files]); };
+  }
   $("drawer").classList.add("open"); $("drawer").setAttribute("aria-hidden", "false"); $("scrim").hidden = false;
   if (isNew) f.elements.name.focus();
 }
@@ -982,9 +1170,9 @@ function toast(t) { let el = document.querySelector(".toast"); if (!el) { el = d
 function banner(t) { $("banner").textContent = t; $("banner").hidden = !t; }
 function route() {
   const v = (location.hash || "#table").slice(1);
-  S.view = ["table", "map", "calls", "account"].includes(v) ? v : "table";
-  for (const a of document.querySelectorAll("#tabs a")) a.classList.toggle("on", a.dataset.v === S.view);
-  for (const k of ["table", "map", "calls", "account"]) $("v-" + k).hidden = k !== S.view;
+  S.view = ["table", "map", "calls", "docs", "account"].includes(v) ? v : "table";
+  for (const a of document.querySelectorAll("#tabs a, .me")) a.classList.toggle("on", a.dataset.v === S.view);
+  for (const k of ["table", "map", "calls", "docs", "account"]) $("v-" + k).hidden = k !== S.view;
   renderAll();
 }
 function renderAll() {
@@ -992,8 +1180,9 @@ function renderAll() {
   if (S.view === "table") renderTable();
   else if (S.view === "map") renderMap();
   else if (S.view === "calls") renderCalls();
+  else if (S.view === "docs") renderDocs();
   else renderAccount();
-  if (S.open && S.p[S.open] && !$("drawer").contains(document.activeElement)) { const t = $("dTitle"); t.textContent = S.p[S.open].name; }
+  if (S.open && S.p[S.open] && !$("drawer").contains(document.activeElement)) $("dTitle").textContent = S.p[S.open].name;
 }
 
 $("fStage").innerHTML = `<option value="">All stages</option>` + STAGES.map((s) => `<option>${s}</option>`).join("");
@@ -1003,13 +1192,20 @@ $("cq").oninput = (e) => { S.cq = e.target.value; renderCalls(); };
 $("cOutcome").onchange = (e) => { S.co = e.target.value; renderCalls(); };
 $("addBtn").onclick = () => openDrawer(null);
 $("tierChips").onclick = (e) => { const b = e.target.closest("[data-t]"); if (b) { S.tier = b.dataset.t; renderTable(); } };
-$("tbl").querySelector("thead").onclick = (e) => { const th = e.target.closest("th"); if (!th) return; if (S.sort === th.dataset.k) S.dir *= -1; else { S.sort = th.dataset.k; S.dir = ["name", "tier", "stage", "place", "follow", "phone"].includes(th.dataset.k) ? 1 : -1; } renderTable(); };
+$("tbl").querySelector("thead").onclick = (e) => { const th = e.target.closest("th"); if (!th) return; if (S.sort === th.dataset.k) S.dir *= -1; else { S.sort = th.dataset.k; const c = allCols().find((x) => x.k === th.dataset.k); S.dir = c && c.def.asc ? 1 : -1; } renderTable(); };
+$("dq").oninput = (e) => { S.dq = e.target.value; renderDocs(); };
+wireColMenu();
 $("tbl").querySelector("tbody").onclick = (e) => { const tr = e.target.closest("tr[data-id]"); if (tr) openDrawer(tr.dataset.id); };
 $("dClose").onclick = closeDrawer; $("scrim").onclick = closeDrawer;
 document.addEventListener("keydown", (e) => { if (e.key === "Escape" && S.open) closeDrawer(); });
 let delArmed = false;
 document.addEventListener("click", async (e) => {
-  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); openDrawer(o.dataset.open); return; }
+  const o = e.target.closest("[data-open]"); if (o) { e.preventDefault(); openDrawer(o.dataset.open, o.dataset.tab); return; }
+  const dt = e.target.closest("[data-dtab]"); if (dt) { openDrawer(S.open, dt.dataset.dtab); return; }
+  const dop = e.target.closest("[data-dopen]"); if (dop) { openDoc(dop.dataset.dopen); return; }
+  const ddl = e.target.closest("[data-ddl]"); if (ddl) { openDoc(ddl.dataset.ddl, true); return; }
+  const ddel = e.target.closest("[data-ddel]"); if (ddel) { delDoc(ddel.dataset.ddel, ddel); return; }
+  const tg = e.target.closest("[data-t-go]"); if (tg) { e.preventDefault(); S.tier = tg.dataset.tGo; location.hash = "table"; renderTable(); return; }
   const pl = e.target.closest("[data-place]"); if (pl) { startPlacing(pl.dataset.place); return; }
   const ec = e.target.closest("[data-editcall]");
   if (ec) {
@@ -1028,11 +1224,14 @@ document.addEventListener("click", async (e) => {
     if (!delArmed) { delArmed = true; a.textContent = "Tap again to delete, with its calls"; setTimeout(() => delArmed = false, 4000); return; }
     delArmed = false; const id = S.open; closeDrawer();
     for (const c of callsOf(id)) await store.del("c", c.id);
+    for (const d of docsOf(id)) { if (d.type === "file") await blobs.del(d); await store.del("d", d.id); }
     await store.del("p", id); toast("Prospect deleted");
   }
+  if (act === "newnote") noteEditor(S.open, null);
   if (act === "logcall") {
+    if (S.dtab !== "calls") openDrawer(S.open, "calls");
     const f = $("dCallForm"); f.hidden = false; f.className = "card";
-    wireCallForm(f, null, S.open, () => openDrawer(S.open));
+    wireCallForm(f, null, S.open, () => openDrawer(S.open, "calls"));
     f.scrollIntoView({ behavior: "smooth", block: "start" });
   }
 });
@@ -1065,8 +1264,14 @@ $("clearSample").onclick = async () => {
 };
 window.addEventListener("hashchange", route);
 route();
-$("exportBtn").onclick = () => {
-  download("anchorline-backup-" + new Date().toLocaleDateString("en-CA") + ".json", JSON.stringify({ app: "prospect-crm", version: 1, exported: nowISO(), p: S.p, c: S.c, settings: S.settings }), "application/json");
+async function backupObj() {
+  const files = {};
+  for (const d of Object.values(S.d)) if (d.type === "file") { try { files[d.id] = b64(await blobs.get(d)); } catch (e) {} }
+  return { app: "prospect-crm", version: 2, exported: nowISO(), p: S.p, c: S.c, d: S.d, files, settings: S.settings };
+}
+$("exportBtn").onclick = async () => {
+  toast("Preparing backup…");
+  download("anchorline-backup-" + new Date().toLocaleDateString("en-CA") + ".json", JSON.stringify(await backupObj()), "application/json");
   localStorage.setItem("crm:lastBackup", nowISO()); renderAccount();
 };
 $("restoreFile").onchange = async (e) => {
@@ -1076,6 +1281,7 @@ $("restoreFile").onchange = async (e) => {
     if (j.app !== "prospect-crm") throw new Error("That isn't a Anchorline backup.");
     for (const v of Object.values(j.p || {})) await store.put("p", v);
     for (const v of Object.values(j.c || {})) await store.put("c", v);
+    for (const v of Object.values(j.d || {})) { if (v.type === "file" && j.files && j.files[v.id]) await blobs.put(v, unb64(j.files[v.id])); await store.put("d", v); }
     if (j.settings) { S.settings = Object.assign({ outlook: "work" }, j.settings); await store.saveSettings(); }
     toast(`Restored ${Object.keys(j.p || {}).length} prospects and ${Object.keys(j.c || {}).length} calls`);
   } catch (err) { toast("Couldn't restore: " + (err.message || err)); }
