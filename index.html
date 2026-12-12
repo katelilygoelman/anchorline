@@ -257,6 +257,7 @@ form .f span{font-weight:500}
     <p class="sumr" id="kpis"></p>
     <div class="bar chips" id="tierChips"></div>
     <div class="card scroll" id="tblWrap"><table class="stack" id="tbl"><thead></thead><tbody></tbody></table></div>
+    <div class="bar" style="justify-content:center;margin-top:12px"><button id="more" hidden></button></div>
     <div id="tblEmpty" class="empty" hidden></div>
   </section>
 
@@ -364,15 +365,19 @@ const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "
 const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
 const nowISO = () => new Date().toISOString();
 
-const S = { p: {}, c: {}, d: {}, dq: "", dtab: "details", settings: { outlook: "work" }, view: "table", q: "", tier: "all", stage: "", sort: "last", dir: -1, cq: "", co: "", open: null, placing: null, loaded: false };
+const S = { limit: 200, p: {}, c: {}, d: {}, dq: "", dtab: "details", settings: { outlook: "work" }, view: "table", q: "", tier: "all", stage: "", sort: "last", dir: -1, cq: "", co: "", open: null, placing: null, loaded: false };
 
 /* ---------- storage: encrypted account (Supabase) or this browser only ---------- */
 const CFG = window.CRM_CONFIG || {};
 const HAS_CLOUD = !!(CFG.supabaseUrl && CFG.supabaseAnonKey && !/YOUR/.test(CFG.supabaseUrl + CFG.supabaseAnonKey) && window.supabase);
 let sb = null, DEK = null, cloudUser = null, mode = null, pendingMigrate = false;
-const local = {
-  read(k) { try { return JSON.parse(localStorage.getItem("crm:" + k) || "{}"); } catch (e) { return {}; } },
-  write(k, v) { try { localStorage.setItem("crm:" + k, JSON.stringify(v)); } catch (e) { toast("This browser is out of storage space. Export a backup."); } }
+const local = { // this-computer-only records live in IndexedDB (no practical size cap); older copies in localStorage are moved over
+  async read(k) {
+    const v = await idb.get("rec:" + k); if (v) return v;
+    try { const old = JSON.parse(localStorage.getItem("crm:" + k) || "null"); if (old) { await idb.set("rec:" + k, old); localStorage.removeItem("crm:" + k); return old; } } catch (e) {}
+    return {};
+  },
+  async write(k, v) { await idb.set("rec:" + k, v); }
 };
 const KIND = { p: "p", c: "c" };
 const store = {
@@ -474,10 +479,10 @@ async function afterLogin(pw, remember) {
   if (remember) await idb.set("dek:" + user.id, DEK); else await idb.del("dek:" + user.id);
   mode = "cloud"; localStorage.setItem("crm:mode", "cloud");
   if (pendingMigrate) {
-    const lp = local.read("p"), lc = local.read("c"), ls = local.read("settings");
+    const lp = await local.read("p"), lc = await local.read("c"), ls = await local.read("settings");
     for (const v of Object.values(lp)) await cloudPut("p", v.id, v);
     for (const v of Object.values(lc)) await cloudPut("c", v.id, v);
-    for (const v of Object.values(local.read("d"))) { await cloudPut("d", v.id, v); if (v.type === "file") { const b = await idb.get("file:" + v.id); if (b) await blobs.put(v, new Uint8Array(b)); } }
+    for (const v of Object.values(await local.read("d"))) { await cloudPut("d", v.id, v); if (v.type === "file") { const b = await idb.get("file:" + v.id); if (b) await blobs.put(v, new Uint8Array(b)); } }
     if (ls && ls.outlook) await cloudPut("s", "settings", ls);
     pendingMigrate = false;
   }
@@ -491,10 +496,10 @@ function enterApp() {
   $("who").textContent = mode === "cloud" ? (cloudUser && cloudUser.email || "Account") : "This computer only";
   banner(""); renderAll();
 }
-function useLocal() {
+async function useLocal() {
   mode = "local"; localStorage.setItem("crm:mode", "local");
-  S.p = local.read("p"); S.c = local.read("c"); S.d = local.read("d");
-  S.settings = Object.assign({ outlook: "work" }, local.read("settings"));
+  S.p = await local.read("p"); S.c = await local.read("c"); S.d = await local.read("d");
+  S.settings = Object.assign({ outlook: "work" }, await local.read("settings"));
   enterApp();
 }
 
@@ -715,7 +720,7 @@ function renderTable() {
     .map(([k, l]) => `<button class="chip ${S.tier === k ? "on" : ""}" data-t="${esc(k)}">${esc(l)}${counts[k] ? " · " + counts[k] : ""}</button>`).join("");
   const cols = shownCols();
   $("tbl").querySelector("thead").innerHTML = "<tr>" + cols.map((c) => `<th data-k="${esc(c.k)}" class="${c.def.num ? "num" : ""}" aria-sort="${c.k === S.sort ? (S.dir > 0 ? "ascending" : "descending") : "none"}">${esc(c.def.l)}</th>`).join("") + "</tr>";
-  const rows = filtered();
+  const all = filtered(), rows = all.slice(0, S.limit);
   $("tbl").querySelector("tbody").innerHTML = rows.map((p) => `<tr data-id="${esc(p.id)}">` + cols.map((c) => `<td data-l="${esc(c.def.l)}" class="${c.def.num ? "num " : ""}${c.def.cls ? c.def.cls(p) : ""}">${c.def.cell(p)}</td>`).join("") + "</tr>").join("");
   const em = $("tblEmpty");
   if (!S.loaded) { em.hidden = false; em.innerHTML = "<h2>Loading your prospects…</h2>"; }
@@ -725,6 +730,8 @@ function renderTable() {
   } else if (!rows.length) { em.hidden = false; em.innerHTML = "No prospects match these filters."; }
   else em.hidden = true;
   $("tblWrap").hidden = !Object.keys(S.p).length;
+  $("more").hidden = all.length <= rows.length;
+  $("more").textContent = `Show more (${(all.length - rows.length).toLocaleString()} not shown)`;
 }
 let dragK = null;
 function renderColMenu() {
@@ -766,7 +773,7 @@ function wireColMenu() {
 }
 
 /* ---------- documents ---------- */
-const MAXFILE = 15 * 1024 * 1024;
+const MAXFILE = 50 * 1024 * 1024;
 const docsOf = (pid) => Object.values(S.d).filter((d) => d.pid === pid).sort((a, b) => (b.updated || b.created).localeCompare(a.updated || a.created));
 const blobs = {
   path: (d) => `${cloudUser.id}/${d.id}`,
@@ -803,12 +810,12 @@ function docsSection(p) {
   const ds = docsOf(p.id);
   return `<ul class="docs">${ds.map((d) => docRow(d)).join("") || '<li class="none">No documents yet.</li>'}</ul>
     <div class="drop" id="drop"><span>Drop files here or <label for="docFile" class="lnk">browse</label></span><input type="file" id="docFile" multiple hidden>
-    <div><button type="button" data-act="newnote">+ New document</button></div><small>Up to 15 MB each. Files are encrypted before upload.</small></div>
+    <div><button type="button" data-act="newnote">+ New document</button></div><small>Up to 50 MB each. Files are encrypted before upload.</small></div>
     <form id="noteEd" class="card" hidden></form>`;
 }
 async function addFiles(pid, files) {
   for (const file of files) {
-    if (file.size > MAXFILE) { toast(`${file.name} is over 15 MB, so it wasn't added.`); continue; }
+    if (file.size > MAXFILE) { toast(`${file.name} is over 50 MB, so it wasn't added.`); continue; }
     const d = { id: uid(), pid, type: "file", name: file.name, mime: file.type || "application/octet-stream", size: file.size, created: nowISO() };
     toast("Adding " + file.name + "…");
     try { await blobs.put(d, new Uint8Array(await file.arrayBuffer())); await store.put("d", d); toast(file.name + " added"); }
@@ -1186,8 +1193,9 @@ function renderAll() {
 }
 
 $("fStage").innerHTML = `<option value="">All stages</option>` + STAGES.map((s) => `<option>${s}</option>`).join("");
-$("q").oninput = (e) => { S.q = e.target.value; renderTable(); };
-$("fStage").onchange = (e) => { S.stage = e.target.value; renderTable(); };
+$("q").oninput = (e) => { S.q = e.target.value; S.limit = 200; renderTable(); };
+$("more").onclick = () => { S.limit += 500; renderTable(); };
+$("fStage").onchange = (e) => { S.stage = e.target.value; S.limit = 200; renderTable(); };
 $("cq").oninput = (e) => { S.cq = e.target.value; renderCalls(); };
 $("cOutcome").onchange = (e) => { S.co = e.target.value; renderCalls(); };
 $("addBtn").onclick = () => openDrawer(null);

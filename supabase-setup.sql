@@ -44,8 +44,8 @@ grant select, insert, update, delete on public.keyring, public.vault to authenti
 -- Documents: uploaded files, encrypted in the browser, in a private storage bucket.
 -- Each user can only touch files under a folder named with their own user id.
 insert into storage.buckets (id, name, public, file_size_limit)
-values ('docs', 'docs', false, 20971520)
-on conflict (id) do nothing;
+values ('docs', 'docs', false, 52428800)
+on conflict (id) do update set file_size_limit = excluded.file_size_limit;
 
 drop policy if exists "own docs select" on storage.objects;
 drop policy if exists "own docs insert" on storage.objects;

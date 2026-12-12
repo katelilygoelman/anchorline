@@ -33,3 +33,12 @@ The app is static files hosted on GitHub Pages. Accounts and encrypted sync use 
 ## Outlook add-in
 
 The add-in is in `outlook-addin/`. Its manifest already points at the GitHub Pages address. See `outlook-addin/README.md` for the Microsoft setup, which may need IT approval at work. The CRM itself doesn't need the add-in: its Email and Follow-up buttons open Outlook on the web directly.
+
+## How big it can get
+
+The app has no built-in cap on prospects, calls or documents. Each record is stored separately, so the list can keep growing. The table shows 200 rows at a time with a **Show more** button, so it stays fast with tens of thousands of prospects. The limits that do exist come from where the data lives:
+
+- **Supabase free plan:** 500 MB database (roughly hundreds of thousands of prospects and calls), 1 GB of uploaded documents, 50 MB per file, 50,000 users a month. The project pauses after a week with no use.
+- **Supabase Pro ($25/month):** 8 GB database, 100 GB of documents, no pausing. You can upgrade from the Supabase dashboard at any time, with no changes to the app.
+- **This computer only:** data is kept in the browser's IndexedDB, which can usually use a large share of free disk space.
+- The app checks for files up to 50 MB. To allow bigger files on Pro, raise `MAXFILE` in `index.html` and the `docs` bucket limit in `supabase-setup.sql`.
