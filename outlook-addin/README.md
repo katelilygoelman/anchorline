@@ -33,7 +33,7 @@ Open `src/taskpane.html` through any local web server. With no client ID set it 
 
 The add-in is static files served over HTTPS. The simplest free option is GitHub Pages: push this folder to a repo, turn on Pages, and note the URL (for example `https://yourname.github.io/prospect-tracker`).
 
-Then in `manifest.xml`, replace every `https://localhost:3000` with that URL.
+In this repository `manifest.xml` already points at https://katelilygoelman.github.io/prospect-crm/outlook-addin, so once GitHub Pages is on there is nothing to change.
 
 ### 2. Register the app (so it can read your mail and calendar)
 
