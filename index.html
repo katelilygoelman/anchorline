@@ -382,7 +382,7 @@ form .f span{font-weight:500}
       <div class="radio" id="olChoice">
         <label><input type="radio" name="ol" value="work"> Outlook for work or school (outlook.office.com)</label>
         <label><input type="radio" name="ol" value="personal"> Personal Outlook.com (outlook.live.com)</label>
-        <label><input type="radio" name="ol" value="mailto"> Desktop email app (mailto links; follow-ups still open in Outlook on the web)</label>
+        <label><input type="radio" name="ol" value="mailto"> Outlook app on this computer (follow-up reminders still open in Outlook on the web)</label>
       </div>
     </section>
     <section>
@@ -695,8 +695,8 @@ const place = (p) => [p.city, p.state].filter(Boolean).join(", ") || p.zip || ""
 function olBase() { return S.settings.outlook === "personal" ? "https://outlook.live.com" : "https://outlook.office.com"; }
 function mailLink(p, subject) {
   if (!p.email) return "";
-  if (S.settings.outlook === "mailto") return "mailto:" + encodeURIComponent(p.email) + (subject ? "?subject=" + encodeURIComponent(subject) : "");
-  return olBase() + "/mail/deeplink/compose?to=" + encodeURIComponent(p.email) + (subject ? "&subject=" + encodeURIComponent(subject) : "");
+  if (S.settings.outlook === "mailto") return "mailto:" + String(p.email).trim() + (subject ? "?subject=" + encodeURIComponent(subject) : "");
+  return olBase() + "/mail/0/deeplink/compose?to=" + encodeURIComponent(p.email) + (subject ? "&subject=" + encodeURIComponent(subject) : "");
 }
 function nextMorning(days) { const d = new Date(Date.now() + days * DAY); d.setHours(9, 0, 0, 0); return d; }
 function calLink(p, whenISO, note) {
@@ -1316,8 +1316,13 @@ function draftFor(p) {
   return { subject: st.subject.trim() ? fillIn(st.subject, p) : p.seq.step ? "Re: " + fillIn(q.steps[0].subject, p) : "", body: p.seq.draft != null ? p.seq.draft : fillIn(st.body, p), n: p.seq.step + 1, of: q.steps.length, q };
 }
 function composeLink(p, subject, body) {
-  if (S.settings.outlook === "mailto") return "mailto:" + encodeURIComponent(p.email) + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
-  return olBase() + "/mail/deeplink/compose?to=" + encodeURIComponent(p.email) + "&subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  if (S.settings.outlook === "mailto") return "mailto:" + String(p.email).trim() + "?subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+  return olBase() + "/mail/0/deeplink/compose?to=" + encodeURIComponent(p.email) + "&subject=" + encodeURIComponent(subject) + "&body=" + encodeURIComponent(body);
+}
+function openExt(url) {
+  if (IN_APP) return __TAURI__.opener.openUrl(url);
+  if (url.startsWith("mailto:")) { location.href = url; return; }
+  window.open(url, "_blank", "noopener");
 }
 const isDueSeq = (p) => p.seq && !p.seq.done && !p.seq.stopped && new Date(p.seq.due) <= new Date();
 async function markSent(p, subject) {
@@ -1364,10 +1369,10 @@ function renderOutreach() {
     <div>
       <div class="card">
         <h2>Ready to send${due.length ? ` (${due.length})` : ""}</h2>
-        ${due.length ? `<p class="sub"><b>All at once:</b> Mail merge file, then Word&rsquo;s Mail Merge sends every email through your Outlook with each person&rsquo;s name filled in. <b>One by one:</b> Open in Outlook shows the filled-in email, you press Send.</p>
-          <div class="bar"><button class="pri" data-act="mergecsv">Send all ${due.length}: mail merge file</button><button data-act="sendnext">Open next in Outlook</button></div>
+        ${due.length ? `<p class="sub">Each email opens in Outlook with their name already filled in. Check it and press Send there.</p>
+          <div class="bar"><button class="pri" data-act="sendnext">Open next in Outlook</button></div>
           <ul class="queue">${due.slice(0, 100).map((p) => { const d = draftFor(p); return d ? `<li data-qp="${esc(p.id)}"><div><a href="#table" data-open="${esc(p.id)}" data-go="table"><b>${esc(p.name)}</b></a> <span class="sub">${esc(p.company || "")} · ${esc(d.q.name)}</span><div class="subj">${esc(d.subject || "(no subject)")}</div></div>
-            <div class="bar"><button data-qv="${esc(p.id)}">Preview</button><a class="btn out" target="_blank" rel="noopener" data-qsend="${esc(p.id)}" href="${esc(composeLink(p, d.subject, d.body))}">Open in Outlook</a></div>
+            <div class="bar"><button data-qv="${esc(p.id)}">Preview</button><a class="btn out" ${S.settings.outlook === "mailto" ? "" : 'target="_blank" rel="noopener"'} data-qsend="${esc(p.id)}" href="${esc(composeLink(p, d.subject, d.body))}">Open in Outlook</a></div>
             ${S.qOpen === p.id ? `<div class="prev"><label class="f"><span>To ${esc(p.email)} · ${esc(d.subject)}</span><textarea rows="9" data-qdraft="${esc(p.id)}">${esc(d.body)}</textarea></label>
               <div class="bar"><button data-qskip="${esc(p.id)}">Don&rsquo;t send to them</button></div></div>` : ""}</li>` : ""; }).join("")}</ul>`
           : `<p class="sub">Nothing due right now. Pick people below to send an email.</p>`}
@@ -1390,13 +1395,18 @@ function renderOutreach() {
       <div class="card">
         <h2>Settings</h2>
         <label class="f"><span>Your name, for {my_name}</span><input id="outMe" value="${esc(o.me)}"></label>
-        <p class="sub">Emails go out from your own Outlook, so they land like normal mail and nothing needs IT approval.</p>
+        <label class="f"><span>Open emails in</span><select id="outOl">
+          <option value="work" ${(S.settings.outlook || "work") === "work" ? "selected" : ""}>Outlook on the web, work or school account</option>
+          <option value="personal" ${S.settings.outlook === "personal" ? "selected" : ""}>Outlook on the web, personal (Outlook.com, Hotmail)</option>
+          <option value="mailto" ${S.settings.outlook === "mailto" ? "selected" : ""}>Outlook app on this computer</option></select></label>
+        <p class="sub">Pick the one you use. For the Outlook app choice, Outlook has to be your default email app (on a Mac: Outlook, Settings, General, Make Default).</p>
       </div>
     </div>
   </div>`;
   renderPick();
   const save = () => store.saveSettings();
   $("outMe").onchange = (e) => { o.me = e.target.value.trim(); save(); };
+  $("outOl").onchange = (e) => { S.settings.outlook = e.target.value; save(); renderOutreach(); toast("Emails will open in " + e.target.selectedOptions[0].textContent); };
   if ($("outQ")) { $("outQ").oninput = (e) => { S.outQ = e.target.value; renderPick(); }; $("outTier").onchange = (e) => { S.outTier = e.target.value; renderPick(); }; }
 }
 function renderPick() {
@@ -1427,11 +1437,6 @@ function wireSeqForm() {
     S.editSeq = null; await store.saveSettings(); toast("Email saved"); renderOutreach();
   };
 }
-function mergeCsv(list) {
-  const cols = ["Email", "FirstName", "LastName", "Name", "Company", "Title", "City", "State", "Subject", "Body"];
-  const rows = list.map((p) => { const d = draftFor(p), v = mergeVals(p); return [p.email, v.first_name, v.last_name, p.name, p.company, p.title, p.city, p.state, d.subject, d.body]; });
-  download("anchorline-mail-merge.csv", [cols, ...rows].map((r) => r.map(csvCell).join(",")).join("\r\n"), "text/csv");
-}
 async function outreachClick(e) {
   const t = e.target;
   const qv = t.closest("[data-qv]"); if (qv) { S.qOpen = S.qOpen === qv.dataset.qv ? null : qv.dataset.qv; renderOutreach(); return true; }
@@ -1448,11 +1453,7 @@ async function outreachClick(e) {
   if (act === "delseq") { const id = S.editSeq.id; OUT().seqs = OUT().seqs.filter((q) => q.id !== id); S.editSeq = null; await store.saveSettings(); for (const p of Object.values(S.p)) if (p.seq && p.seq.id === id && !p.seq.done) await store.put("p", Object.assign({}, p, { seq: Object.assign({}, p.seq, { stopped: true }) })); toast("Email deleted"); renderOutreach(); return true; }
   if (act === "enroll") { if (!S.outSel || !S.outSel.size) { toast("Tick the people to email first"); return true; } await enroll([...S.outSel], $("outSeq").value); S.outSel = new Set(); renderOutreach(); return true; }
   if (act === "clearsel") { S.outSel = new Set(); renderOutreach(); return true; }
-  if (act === "mergecsv") { mergeCsv(Object.values(S.p).filter(isDueSeq)); a.closest(".card").querySelector(".bar").insertAdjacentHTML("afterend", `<div class="note warn" id="mergeHow"><b>Saved anchorline-mail-merge.csv.</b> To send them all from Outlook:
-    <ol style="margin:6px 0 8px 18px;padding:0"><li>Open Word with a blank document.</li><li>Mailings, then Select Recipients, then Use an Existing List, and pick that file.</li><li>Insert Merge Field, then <b>Body</b>. That&rsquo;s the whole email with each person&rsquo;s name already in it.</li><li>Finish &amp; Merge, then Send Email Messages. Set To as <b>Email</b>, type the subject, and choose Plain text.</li></ol>
-    Outlook sends each person their own copy. <button data-act="mergedone">Done, mark all as sent</button></div>`); a.disabled = true; return true; }
-  if (act === "mergedone") { const due = Object.values(S.p).filter(isDueSeq); for (const p of due) await markSent(p, draftFor(p).subject); toast(`Logged ${due.length} emails`); renderOutreach(); return true; }
-  if (act === "sendnext") { const p = Object.values(S.p).filter(isDueSeq).sort((a, b) => a.seq.due.localeCompare(b.seq.due))[0]; if (p) { const d = draftFor(p); window.open(composeLink(p, d.subject, d.body), "_blank", "noopener"); await markSent(p, d.subject); toast("Opened for " + p.name + ". Logged as sent."); renderOutreach(); } return true; }
+  if (act === "sendnext") { const p = Object.values(S.p).filter(isDueSeq).sort((a, b) => a.seq.due.localeCompare(b.seq.due))[0]; if (p) { const d = draftFor(p); openExt(composeLink(p, d.subject, d.body)); await markSent(p, d.subject); toast("Opened for " + p.name + ". Logged as sent."); renderOutreach(); } return true; }
   return false;
 }
 
