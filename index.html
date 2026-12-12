@@ -332,7 +332,7 @@ form .f span{font-weight:500}
       </div>
       <div class="side">
         <h3 id="noLocH">Contacts</h3>
-        <p class="sub" id="noLocP" style="font-size:13px;color:var(--mute);margin:0 0 6px">Add a ZIP or city and state (US), or place them by hand.</p>
+        <p class="sub" id="noLocP" style="font-size:13px;color:var(--mute);margin:0 0 6px">Add an address with a ZIP or postal code, or a city and state or province (US and Canada). Or place them by hand.</p>
         <ul id="noLoc"></ul>
       </div>
     </div>
@@ -708,25 +708,28 @@ function calLink(p, whenISO, note) {
 }
 const telLink = (ph) => "tel:" + String(ph || "").replace(/[^\d+]/g, "");
 
-/* ---------- geocoding from bundled US ZIP and city lists ---------- */
+/* ---------- geocoding from bundled US ZIP and Canadian postal code lists ---------- */
+const plain = (x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toUpperCase().trim();
+const isCaPostal = (z) => /^[A-Z]\d[A-Z]/i.test(String(z || "").trim());
 let geo = null;
 async function loadGeo() {
   if (geo) return geo;
-  const [zt, ct] = await Promise.all([fetch("zips.csv").then((r) => r.text()), fetch("cities.csv").then((r) => r.text())]);
+  const get = (f) => fetch(f).then((r) => r.ok ? r.text() : "").catch(() => "");
+  const [zt, ct, cz, cc] = await Promise.all([get("zips.csv"), get("cities.csv"), get("ca-postal.csv"), get("ca-cities.csv")]);
   const zips = new Map(), cities = new Map();
-  for (const l of zt.split("\n")) { const [z, a, b] = l.split(","); zips.set(z, [+a, +b]); }
-  for (const l of ct.split("\n")) { const [c, s, a, b] = l.split(","); cities.set((c + "|" + s).toUpperCase(), [+a, +b]); }
+  for (const l of (zt + "\n" + cz).split("\n")) { const [z, a, b] = l.split(","); if (z) zips.set(z, [+a, +b]); }
+  for (const l of (ct + "\n" + cc).split("\n")) { const [c, s, a, b] = l.split(","); if (c) cities.set(plain(c + "|" + s), [+a, +b]); }
   return (geo = { zips, cities });
 }
-const STATES = {ALABAMA:"AL",ALASKA:"AK",ARIZONA:"AZ",ARKANSAS:"AR",CALIFORNIA:"CA",COLORADO:"CO",CONNECTICUT:"CT",DELAWARE:"DE","DISTRICT OF COLUMBIA":"DC",FLORIDA:"FL",GEORGIA:"GA",HAWAII:"HI",IDAHO:"ID",ILLINOIS:"IL",INDIANA:"IN",IOWA:"IA",KANSAS:"KS",KENTUCKY:"KY",LOUISIANA:"LA",MAINE:"ME",MARYLAND:"MD",MASSACHUSETTS:"MA",MICHIGAN:"MI",MINNESOTA:"MN",MISSISSIPPI:"MS",MISSOURI:"MO",MONTANA:"MT",NEBRASKA:"NE",NEVADA:"NV","NEW HAMPSHIRE":"NH","NEW JERSEY":"NJ","NEW MEXICO":"NM","NEW YORK":"NY","NORTH CAROLINA":"NC","NORTH DAKOTA":"ND",OHIO:"OH",OKLAHOMA:"OK",OREGON:"OR",PENNSYLVANIA:"PA","RHODE ISLAND":"RI","SOUTH CAROLINA":"SC","SOUTH DAKOTA":"SD",TENNESSEE:"TN",TEXAS:"TX",UTAH:"UT",VERMONT:"VT",VIRGINIA:"VA",WASHINGTON:"WA","WEST VIRGINIA":"WV",WISCONSIN:"WI",WYOMING:"WY","PUERTO RICO":"PR"};
+const STATES = {ALABAMA:"AL",ALASKA:"AK",ARIZONA:"AZ",ARKANSAS:"AR",CALIFORNIA:"CA",COLORADO:"CO",CONNECTICUT:"CT",DELAWARE:"DE","DISTRICT OF COLUMBIA":"DC",FLORIDA:"FL",GEORGIA:"GA",HAWAII:"HI",IDAHO:"ID",ILLINOIS:"IL",INDIANA:"IN",IOWA:"IA",KANSAS:"KS",KENTUCKY:"KY",LOUISIANA:"LA",MAINE:"ME",MARYLAND:"MD",MASSACHUSETTS:"MA",MICHIGAN:"MI",MINNESOTA:"MN",MISSISSIPPI:"MS",MISSOURI:"MO",MONTANA:"MT",NEBRASKA:"NE",NEVADA:"NV","NEW HAMPSHIRE":"NH","NEW JERSEY":"NJ","NEW MEXICO":"NM","NEW YORK":"NY","NORTH CAROLINA":"NC","NORTH DAKOTA":"ND",OHIO:"OH",OKLAHOMA:"OK",OREGON:"OR",PENNSYLVANIA:"PA","RHODE ISLAND":"RI","SOUTH CAROLINA":"SC","SOUTH DAKOTA":"SD",TENNESSEE:"TN",TEXAS:"TX",UTAH:"UT",VERMONT:"VT",VIRGINIA:"VA",WASHINGTON:"WA","WEST VIRGINIA":"WV",WISCONSIN:"WI",WYOMING:"WY","PUERTO RICO":"PR",ALBERTA:"AB","BRITISH COLUMBIA":"BC",MANITOBA:"MB","NEW BRUNSWICK":"NB","NEWFOUNDLAND AND LABRADOR":"NL",NEWFOUNDLAND:"NL","NOVA SCOTIA":"NS","NORTHWEST TERRITORIES":"NT",NUNAVUT:"NU",ONTARIO:"ON","PRINCE EDWARD ISLAND":"PE",QUEBEC:"QC",SASKATCHEWAN:"SK",YUKON:"YT"};
 async function geocode(p) {
   if (p.pinned) return p;
-  const zip = String(p.zip || "").trim().slice(0, 5), city = String(p.city || "").trim().toUpperCase();
-  let st = String(p.state || "").trim().toUpperCase(); st = STATES[st] || st;
-  if (!zip && !(city && st)) { delete p.lat; delete p.lng; return p; }
+  const z0 = String(p.zip || "").trim().toUpperCase(), zip = isCaPostal(z0) ? z0.slice(0, 3) : z0.slice(0, 5).padStart(5, "0"), city = plain(p.city);
+  let st = plain(p.state); st = STATES[st] || st;
+  if (!z0 && !(city && st)) { delete p.lat; delete p.lng; return p; }
   try {
     const g = await loadGeo();
-    const hit = (zip && g.zips.get(zip.padStart(5, "0"))) || (city && st && (g.cities.get(city + "|" + st) || g.cities.get(city.replace(/^SAINT /, "ST. ") + "|" + st) || g.cities.get(city.replace(/^ST\.? /, "SAINT ") + "|" + st)));
+    const hit = (z0 && g.zips.get(zip)) || (city && st && (g.cities.get(city + "|" + st) || g.cities.get(city.replace(/^SAINT /, "ST. ") + "|" + st) || g.cities.get(city.replace(/^ST\.? /, "SAINT ") + "|" + st)));
     if (hit) { p.lat = hit[0]; p.lng = hit[1]; } else { delete p.lat; delete p.lng; }
   } catch (e) { /* keep what we had */ }
   return p;
@@ -761,13 +764,14 @@ function geoTxt(p) {
 }
 /* "123 Main St, Boston, MA 02110" -> city, state, zip. Works offline. */
 function parseAddress(raw) {
-  const out = {}; let s = String(raw || "").trim().replace(/,?\s*(USA|United States( of America)?)$/i, "");
+  const out = {}; let s = String(raw || "").trim().replace(/,?\s*(USA|U\.S\.A\.|United States( of America)?|Canada)$/i, "");
   if (!s) return out;
-  const z = s.match(/\b(\d{5})(?:-\d{4})?\s*$/); if (z) { out.zip = z[1]; s = s.slice(0, z.index).trim().replace(/,$/, ""); }
+  const z = s.match(/\b(\d{5})(?:-\d{4})?\s*$/) || s.match(/\b([A-Za-z]\d[A-Za-z])\s?(\d[A-Za-z]\d)\s*$/);
+  if (z) { out.zip = z[2] ? (z[1] + " " + z[2]).toUpperCase() : z[1]; s = s.slice(0, z.index).trim().replace(/,$/, ""); }
   const names = Object.keys(STATES).sort((a, b) => b.length - a.length).join("|");
   const st = s.match(new RegExp(`(?:,|\\s)\\s*(${names}|[A-Za-z]{2})\\.?$`, "i"));
-  if (st && (STATES[st[1].toUpperCase()] || Object.values(STATES).includes(st[1].toUpperCase()))) {
-    out.state = STATES[st[1].toUpperCase()] || st[1].toUpperCase(); s = s.slice(0, st.index).trim().replace(/,$/, "");
+  if (st && (STATES[plain(st[1])] || Object.values(STATES).includes(plain(st[1])))) {
+    out.state = STATES[plain(st[1])] || plain(st[1]); s = s.slice(0, st.index).trim().replace(/,$/, "");
     const parts = s.split(",").map((x) => x.trim()).filter(Boolean);
     if (parts.length > 1 || (parts.length === 1 && !/\d/.test(parts[0]))) out.city = parts[parts.length - 1];
   }
@@ -793,7 +797,7 @@ function wireBldgs(p) {
 }
 /* Exact street location, only when asked: sends just this address to OpenStreetMap. */
 async function exactSpot(q) {
-  const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" }, referrerPolicy: "no-referrer" });
+  const r = await fetch("https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&countrycodes=us,ca&q=" + encodeURIComponent(q), { headers: { Accept: "application/json" }, referrerPolicy: "no-referrer" });
   const j = await r.json();
   return j && j[0] ? { lat: +(+j[0].lat).toFixed(5), lng: +(+j[0].lon).toFixed(5) } : null;
 }
@@ -1042,8 +1046,8 @@ function openDrawer(id, tab, pre) {
       ${fld("name", "Name", "text", "required")}
       <div class="row2">${fld("company", "Company")}${fld("title", "Job title")}</div>
       <div class="row2">${fld("email", "Email", "email")}${fld("phone", "Phone", "tel")}</div>
-      <label class="f"><span>Address</span><input name="address" placeholder="123 Main St, Boston, MA 02110" autocomplete="off"></label>
-      <div class="row3">${fld("city", "City")}${fld("state", "State")}${fld("zip", "ZIP")}</div>
+      <label class="f"><span>Address</span><input name="address" placeholder="123 Main St, Toronto, ON M5V 3L9" autocomplete="off"></label>
+      <div class="row3">${fld("city", "City")}${fld("state", "State/Province")}${fld("zip", "ZIP/Postal code")}</div>
       <div class="sub" style="margin:-4px 0 10px" id="geoMsg"><span id="geoTxt">${esc(geoTxt(p))}</span> <button type="button" class="link" data-act="exact" title="Looks up only this address on OpenStreetMap to find the exact spot">Find exact spot</button> · <button type="button" class="link" data-act="pin">${p.pinned ? "Move pin" : "Place by hand"}</button></div>
       <div class="row2">
         <label class="f"><span>Tier</span><select name="tier">${TIERS.map((t) => `<option value="${t}">${TL[t]}</option>`).join("")}</select></label>
@@ -1106,7 +1110,7 @@ function openDrawer(id, tab, pre) {
     for (const k of ["city", "state", "zip"]) if (a[k]) f.elements[k].value = a[k];
     f._pin = null;
     const t = await geocode({ city: f.elements.city.value, state: f.elements.state.value, zip: f.elements.zip.value });
-    $("geoTxt").textContent = t.lat != null ? `Pin goes at ${[f.elements.city.value, f.elements.state.value, f.elements.zip.value].filter(Boolean).join(", ")} when you save.` : "Add a city and state or a ZIP to put them on the map.";
+    $("geoTxt").textContent = t.lat != null ? `Pin goes at ${[f.elements.city.value, f.elements.state.value, f.elements.zip.value].filter(Boolean).join(", ")} when you save.` : "Add a city and state/province, or a ZIP/postal code, to put them on the map.";
   });
   f.querySelector('[data-act="exact"]').onclick = async () => {
     const q = [f.elements.address.value, f.elements.city.value, f.elements.state.value, f.elements.zip.value].filter(Boolean).join(", ");
@@ -1114,9 +1118,9 @@ function openDrawer(id, tab, pre) {
     $("geoTxt").textContent = "Looking up the address…";
     try {
       const hit = await exactSpot(q);
-      if (!hit) { $("geoTxt").textContent = "Couldn't find that exact address. The pin will use the ZIP or city instead."; return; }
+      if (!hit) { $("geoTxt").textContent = "Couldn't find that exact address. The pin will use the ZIP, postal code or city instead."; return; }
       f._pin = hit; $("geoTxt").textContent = "Found the exact spot. Save to put the pin there.";
-    } catch (e) { $("geoTxt").textContent = "Couldn't reach the address lookup. The pin will use the ZIP or city instead."; }
+    } catch (e) { $("geoTxt").textContent = "Couldn't reach the address lookup. The pin will use the ZIP, postal code or city instead."; }
   };
   f.querySelectorAll("[data-days]").forEach((b) => b.onclick = () => { f.elements.followUp.value = +b.dataset.days ? toLocal(nextMorning(+b.dataset.days)) : ""; });
   f.elements.followUp.oninput = f.elements.followNote.oninput = () => {
@@ -1212,7 +1216,7 @@ function renderCalls() {
 let map = null, layer = null;
 async function initMap() {
   if (map || !window.L) return;
-  map = L.map("map", { worldCopyJump: true, zoomSnap: 0.5, attributionControl: false }).setView([39, -96], 4);
+  map = L.map("map", { worldCopyJump: true, zoomSnap: 0.5, attributionControl: false }).setView([46, -95], 3.5);
   layer = L.layerGroup().addTo(map);
   map.on("click", async (e) => {
     if (!S.placing) return;
@@ -1296,7 +1300,7 @@ function startPlacing(id, bid) {
 }
 
 /* ---------- outreach: sequences sent through your own Outlook ---------- */
-const MERGE = [["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["company", "Company"], ["title", "Job title"], ["city", "City"], ["state", "State"], ["my_name", "Your name"]];
+const MERGE = [["first_name", "First name"], ["last_name", "Last name"], ["name", "Full name"], ["company", "Company"], ["title", "Job title"], ["city", "City"], ["state", "State/Province"], ["my_name", "Your name"]];
 const OUT = () => { const o = S.settings.out = Object.assign({ seqs: [], me: "" }, S.settings.out || {}); delete o.ai; return o; };
 const seqById = (id) => OUT().seqs.find((q) => q.id === id);
 function mergeVals(p) {

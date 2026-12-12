@@ -13,3 +13,5 @@ CRM: a contact table with columns you choose and custom fields, documents on eac
 - `vendor/`: Leaflet, topojson-client and supabase-js, served from this site so no third-party CDN sees your visits
 - `zips.csv`, `cities.csv`: US ZIP and city coordinates for placing contacts on the map (from the `zipcodes` npm package)
 - `states-10m.json`, `countries-110m.json`: map outlines (from `us-atlas` and `world-atlas`, Natural Earth / US Census)
+
+Postal code data for Canada (ca-postal.csv, ca-cities.csv) comes from GeoNames (geonames.org), licensed CC BY 4.0.
