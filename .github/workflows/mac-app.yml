@@ -1,0 +1,44 @@
+name: Build Mac app
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["index.html", "config.js", "vendor/**", "src-tauri/**", "app-icon.png", ".github/workflows/mac-app.yml"]
+
+permissions:
+  contents: write
+
+concurrency:
+  group: mac-app
+  cancel-in-progress: true
+
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-apple-darwin,x86_64-apple-darwin
+      - uses: swatinem/rust-cache@v2
+        with:
+          workspaces: src-tauri -> target
+      - run: npm install
+      - run: npx tauri icon app-icon.png
+      - run: bash scripts/build-dist.sh
+      - uses: tauri-apps/tauri-action@v0
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        with:
+          tagName: mac-v__VERSION__
+          releaseName: Anchorline for Mac __VERSION__
+          releaseBody: |
+            Download the .dmg below, open it, and drag Anchorline into Applications.
+            The first time, right-click Anchorline in Applications and choose Open (the app isn't signed with an Apple developer certificate yet).
+          releaseDraft: false
+          prerelease: false
+          args: --target universal-apple-darwin

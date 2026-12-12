@@ -625,7 +625,16 @@ async function signOut() {
   DEK = null; cloudUser = null; mode = null; localStorage.removeItem("crm:mode");
   S.p = {}; S.c = {}; S.d = {}; S.loaded = false; closeDrawer(); gate("welcome");
 }
-function download(name, text, type) {
+async function download(name, text, type) {
+  if (IN_APP) { // Mac app: ask where to save, then write the file
+    try {
+      const path = await __TAURI__.dialog.save({ defaultPath: name });
+      if (!path) return;
+      const bytes = typeof text === "string" ? te.encode(text) : new Uint8Array(text);
+      await __TAURI__.fs.writeFile(path, bytes); toast("Saved " + name);
+    } catch (e) { toast("Couldn't save: " + (e.message || e)); }
+    return;
+  }
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([text], { type })); a.download = name;
   document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
 }
@@ -872,6 +881,7 @@ async function openDoc(id, dl) {
   try {
     const bytes = d.type === "note" ? te.encode(d.body || "") : await blobs.get(d);
     const url = URL.createObjectURL(new Blob([bytes], { type: d.type === "note" ? "text/plain" : d.mime }));
+    if (IN_APP) { URL.revokeObjectURL(url); return download(d.type === "note" ? d.name + ".txt" : d.name, bytes, d.mime); }
     if (dl || !/^(image\/|application\/pdf|text\/)/.test(d.mime || "")) { const a = document.createElement("a"); a.href = url; a.download = d.type === "note" ? d.name + ".txt" : d.name; document.body.appendChild(a); a.click(); a.remove(); }
     else window.open(url, "_blank", "noopener");
     setTimeout(() => URL.revokeObjectURL(url), 60000);
@@ -1297,6 +1307,11 @@ $("clearSample").onclick = async () => {
   for (const p of Object.values(S.p).filter((p) => p.sample)) await store.del("p", p.id);
   toast("Sample prospects removed");
 };
+if (IN_APP) document.addEventListener("click", (e) => {
+  const a = e.target.closest("a[href]"); if (!a) return;
+  const h = a.getAttribute("href");
+  if (/^(https?:|mailto:|tel:)/i.test(h)) { e.preventDefault(); __TAURI__.opener.openUrl(h).catch((err) => toast("Couldn't open link: " + (err.message || err))); }
+}, true);
 window.addEventListener("hashchange", route);
 route();
 async function backupObj() {

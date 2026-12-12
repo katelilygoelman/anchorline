@@ -1,0 +1,14 @@
+[package]
+name = "anchorline"
+version = "1.0.0"
+description = "Anchorline CRM for Mac"
+edition = "2021"
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+tauri-plugin-opener = "2"
+tauri-plugin-dialog = "2"
+tauri-plugin-fs = "2"

@@ -1,0 +1,14 @@
+{
+  "$schema": "../gen/schemas/desktop-schema.json",
+  "identifier": "default",
+  "description": "What the Anchorline window may do: open links in your browser and save files you choose.",
+  "windows": ["main"],
+  "permissions": [
+    "core:default",
+    "opener:default",
+    "dialog:default",
+    "fs:default",
+    "fs:allow-write-file",
+    { "identifier": "fs:scope", "allow": [{ "path": "$HOME/**" }] }
+  ]
+}
